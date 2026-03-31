@@ -1,5 +1,16 @@
 import { app, BrowserWindow, Menu } from 'electron'
 import { join } from 'path'
+import { GitHubAdapter } from './infrastructure/GitHubAdapter'
+import { registerGithubIpcHandlers } from './ipc/github.ipc'
+import { registerModpackIpcHandlers } from './ipc/modpack.ipc'
+
+// Instancia compartida del adaptador para toda la vida de la app
+const githubAdapter = new GitHubAdapter()
+
+function registerIpcHandlers(): void {
+  registerGithubIpcHandlers(githubAdapter)
+  registerModpackIpcHandlers(githubAdapter)
+}
 
 function createWindow(): void {
   const win = new BrowserWindow({
@@ -12,12 +23,11 @@ function createWindow(): void {
       sandbox: false,
       contextIsolation: true,
     },
-    show: false, // Mostrar solo cuando esté listo para evitar flash blanco
+    show: false,
     backgroundColor: '#0d1117',
     titleBarStyle: 'default',
   })
 
-  // Suprimir el menú por defecto en producción
   if (!process.env['ELECTRON_RENDERER_URL']) {
     Menu.setApplicationMenu(null)
   }
@@ -31,7 +41,10 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(createWindow)
+app.whenReady().then(() => {
+  registerIpcHandlers()
+  createWindow()
+})
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
