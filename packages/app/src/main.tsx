@@ -1,12 +1,13 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import App from './App'
+import './index.css'
 
-// La App completa se implementa en feat/app-shell
 const root = document.getElementById('root')
 if (root) {
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
-      <div>MCModPackManager — en construcción</div>
+      <App />
     </React.StrictMode>,
   )
 }
