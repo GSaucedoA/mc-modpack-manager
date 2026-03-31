@@ -1,4 +1,4 @@
-import type { ManifestVersion } from '@mc-modpack-manager/shared'
+import type { ManifestVersion, ModSearchResult, ModVersion } from '@mc-modpack-manager/shared'
 
 // ─── Canales IPC ──────────────────────────────────────────────────────────────
 
@@ -11,6 +11,11 @@ export const IPC = {
     CHECK_UPDATE: 'modpack:check-update',
     CREATE_REPO: 'modpack:create-repo',
     CONNECT_REPO: 'modpack:connect-repo',
+  },
+  MOD_SOURCE: {
+    SEARCH: 'mod-source:search',
+    RESOLVE: 'mod-source:resolve',
+    RESOLVE_DEPS: 'mod-source:resolve-deps',
   },
 } as const
 
@@ -55,6 +60,41 @@ export interface RepoResult {
   created: boolean
 }
 
+// ─── Mod Sources ─────────────────────────────────────────────────────────────
+
+export interface ModSourceSearchParams {
+  source: 'modrinth' | 'curseforge' | 'local'
+  query: string
+  gameVersion: string
+  loader: string
+  /** Requerida solo para source: 'curseforge' */
+  curseForgeApiKey?: string
+}
+
+export interface ModSourceResolveParams {
+  source: 'modrinth' | 'curseforge' | 'local'
+  sourceId: string
+  versionId: string
+  curseForgeApiKey?: string
+}
+
+export interface ModSourceResolveDepsParams {
+  mods: Array<{ source: string; sourceId: string; versionId: string }>
+  gameVersion: string
+  loader: string
+  curseForgeApiKey?: string
+}
+
+export interface ResolvedDep {
+  source: string
+  version: ModVersion
+}
+
+export interface ModSourceResolveDepsResult {
+  resolved: ResolvedDep[]
+  unresolved: string[]
+}
+
 // ─── Tipo del API expuesto al renderer ────────────────────────────────────────
 
 export interface ElectronApi {
@@ -66,5 +106,10 @@ export interface ElectronApi {
     checkForUpdate: (params: CheckUpdateParams) => Promise<CheckUpdateResult>
     createRepo: (params: CreateRepoParams) => Promise<RepoResult>
     connectRepo: (params: ConnectRepoParams) => Promise<RepoResult>
+  }
+  modSource: {
+    search: (params: ModSourceSearchParams) => Promise<ModSearchResult[]>
+    resolve: (params: ModSourceResolveParams) => Promise<ModVersion>
+    resolveDeps: (params: ModSourceResolveDepsParams) => Promise<ModSourceResolveDepsResult>
   }
 }

@@ -5,6 +5,9 @@ import type {
   CheckUpdateParams,
   CreateRepoParams,
   ConnectRepoParams,
+  ModSourceSearchParams,
+  ModSourceResolveParams,
+  ModSourceResolveDepsParams,
 } from './ipc/types'
 
 const api: ElectronApi = {
@@ -21,6 +24,14 @@ const api: ElectronApi = {
       ipcRenderer.invoke(IPC.MODPACK.CREATE_REPO, params),
     connectRepo: (params: ConnectRepoParams) =>
       ipcRenderer.invoke(IPC.MODPACK.CONNECT_REPO, params),
+  },
+  modSource: {
+    search: (params: ModSourceSearchParams) =>
+      ipcRenderer.invoke(IPC.MOD_SOURCE.SEARCH, params),
+    resolve: (params: ModSourceResolveParams) =>
+      ipcRenderer.invoke(IPC.MOD_SOURCE.RESOLVE, params),
+    resolveDeps: (params: ModSourceResolveDepsParams) =>
+      ipcRenderer.invoke(IPC.MOD_SOURCE.RESOLVE_DEPS, params),
   },
 }
 

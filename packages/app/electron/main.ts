@@ -3,6 +3,7 @@ import { join } from 'path'
 import { GitHubAdapter } from './infrastructure/GitHubAdapter'
 import { registerGithubIpcHandlers } from './ipc/github.ipc'
 import { registerModpackIpcHandlers } from './ipc/modpack.ipc'
+import { registerModSourceIpcHandlers } from './ipc/mod-sources.ipc'
 
 // Instancia compartida del adaptador para toda la vida de la app
 const githubAdapter = new GitHubAdapter()
@@ -10,6 +11,7 @@ const githubAdapter = new GitHubAdapter()
 function registerIpcHandlers(): void {
   registerGithubIpcHandlers(githubAdapter)
   registerModpackIpcHandlers(githubAdapter)
+  registerModSourceIpcHandlers()
 }
 
 function createWindow(): void {
