@@ -1,0 +1,33 @@
+{
+  "home": {
+    "playButton": "Jugar",
+    "updateButton": "Actualizar",
+    "noConnection": "Sin conexión",
+    "retryButton": "Reintentar"
+  },
+  "onboarding": {
+    "welcome": "Bienvenido a MCModPackManager",
+    "joinExisting": "Unirme a un modpack",
+    "createNew": "Crear un modpack"
+  },
+  "settings": {
+    "title": "Configuración",
+    "launcher": "Launcher",
+    "adminMode": "Modo administrador",
+    "githubPat": "GitHub Personal Access Token"
+  },
+  "admin": {
+    "mods": "Mods",
+    "migrations": "Migraciones",
+    "publish": "Publicar versión",
+    "serverConfig": "Configuración del servidor"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "save": "Guardar",
+    "close": "Cerrar",
+    "loading": "Cargando...",
+    "error": "Error"
+  }
+}
