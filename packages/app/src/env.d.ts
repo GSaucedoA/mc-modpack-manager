@@ -1,6 +1,6 @@
 /// <reference types="electron-vite/node" />
 
-import type { ManifestVersion } from '@mc-modpack-manager/shared'
+import type { ManifestVersion, ModSearchResult, ModVersion } from '@mc-modpack-manager/shared'
 
 declare global {
   interface Window {
@@ -28,17 +28,61 @@ declare global {
           | { updateAvailable: false; latestVersion: string; appUpdateRequired: true; minimumAppVersion: string }
         >
         createRepo: (params: { repoName: string }) => Promise<{
-          owner: string
-          repo: string
-          htmlUrl: string
-          created: boolean
+          owner: string; repo: string; htmlUrl: string; created: boolean
         }>
         connectRepo: (params: { owner: string; repoName: string }) => Promise<{
-          owner: string
-          repo: string
-          htmlUrl: string
-          created: boolean
+          owner: string; repo: string; htmlUrl: string; created: boolean
         }>
+        install: (params: {
+          manifest: ManifestVersion
+          instancePath: string
+          githubPat?: string
+        }) => Promise<{ installed: string[]; removed: string[]; skipped: string[] }>
+        applyMigrations: (params: {
+          manifest: ManifestVersion
+          instancePath: string
+          oldVersion: string
+          oldServerIp?: string
+        }) => Promise<{
+          applied: string[]
+          skipped: string[]
+          failed: Array<{ id: string; error: string }>
+        }>
+      }
+      modSource: {
+        search: (params: {
+          source: 'modrinth' | 'curseforge' | 'local'
+          query: string
+          gameVersion: string
+          loader: string
+          curseForgeApiKey?: string
+        }) => Promise<ModSearchResult[]>
+        resolve: (params: {
+          source: 'modrinth' | 'curseforge' | 'local'
+          sourceId: string
+          versionId: string
+          curseForgeApiKey?: string
+        }) => Promise<ModVersion>
+        resolveDeps: (params: {
+          mods: Array<{ source: string; sourceId: string; versionId: string }>
+          gameVersion: string
+          loader: string
+          curseForgeApiKey?: string
+        }) => Promise<{
+          resolved: Array<{ source: string; version: ModVersion }>
+          unresolved: string[]
+        }>
+      }
+      launcher: {
+        detect: () => Promise<Array<{ id: string; displayName: string; installPath: string }>>
+        listProfiles: (params: { launcherId: string }) => Promise<Array<{
+          id: string; name: string; instancePath: string; gameVersion: string; loaderVersion: string
+        }>>
+        createOrUpdateProfile: (params: {
+          launcherId: string
+          profile: { id: string; name: string; instancePath: string; gameVersion: string; loaderVersion: string }
+        }) => Promise<void>
+        launch: (params: { launcherId: string; profileId: string }) => Promise<void>
       }
     }
   }

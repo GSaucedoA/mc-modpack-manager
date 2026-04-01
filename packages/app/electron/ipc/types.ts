@@ -19,6 +19,12 @@ export const IPC = {
     RESOLVE: 'mod-source:resolve',
     RESOLVE_DEPS: 'mod-source:resolve-deps',
   },
+  LAUNCHER: {
+    DETECT: 'launcher:detect',
+    LIST_PROFILES: 'launcher:list-profiles',
+    CREATE_OR_UPDATE_PROFILE: 'launcher:create-or-update-profile',
+    LAUNCH: 'launcher:launch',
+  },
 } as const
 
 // ─── Request / Response types ─────────────────────────────────────────────────
@@ -97,6 +103,36 @@ export interface ModSourceResolveDepsResult {
   unresolved: string[]
 }
 
+// ─── Launcher ─────────────────────────────────────────────────────────────────
+
+export interface DetectedLauncher {
+  id: string
+  displayName: string
+  installPath: string
+}
+
+export interface LauncherProfileInfo {
+  id: string
+  name: string
+  instancePath: string
+  gameVersion: string
+  loaderVersion: string
+}
+
+export interface ListProfilesParams {
+  launcherId: string
+}
+
+export interface CreateOrUpdateProfileParams {
+  launcherId: string
+  profile: LauncherProfileInfo
+}
+
+export interface LaunchParams {
+  launcherId: string
+  profileId: string
+}
+
 // ─── Install / Migrations ─────────────────────────────────────────────────────
 
 export interface InstallModpackParams {
@@ -142,5 +178,11 @@ export interface ElectronApi {
     search: (params: ModSourceSearchParams) => Promise<ModSearchResult[]>
     resolve: (params: ModSourceResolveParams) => Promise<ModVersion>
     resolveDeps: (params: ModSourceResolveDepsParams) => Promise<ModSourceResolveDepsResult>
+  }
+  launcher: {
+    detect: () => Promise<DetectedLauncher[]>
+    listProfiles: (params: ListProfilesParams) => Promise<LauncherProfileInfo[]>
+    createOrUpdateProfile: (params: CreateOrUpdateProfileParams) => Promise<void>
+    launch: (params: LaunchParams) => Promise<void>
   }
 }

@@ -10,6 +10,9 @@ import type {
   ModSourceResolveDepsParams,
   InstallModpackParams,
   ApplyMigrationsParams,
+  ListProfilesParams,
+  CreateOrUpdateProfileParams,
+  LaunchParams,
 } from './ipc/types'
 
 const api: ElectronApi = {
@@ -38,6 +41,16 @@ const api: ElectronApi = {
       ipcRenderer.invoke(IPC.MOD_SOURCE.RESOLVE, params),
     resolveDeps: (params: ModSourceResolveDepsParams) =>
       ipcRenderer.invoke(IPC.MOD_SOURCE.RESOLVE_DEPS, params),
+  },
+  launcher: {
+    detect: () =>
+      ipcRenderer.invoke(IPC.LAUNCHER.DETECT),
+    listProfiles: (params: ListProfilesParams) =>
+      ipcRenderer.invoke(IPC.LAUNCHER.LIST_PROFILES, params),
+    createOrUpdateProfile: (params: CreateOrUpdateProfileParams) =>
+      ipcRenderer.invoke(IPC.LAUNCHER.CREATE_OR_UPDATE_PROFILE, params),
+    launch: (params: LaunchParams) =>
+      ipcRenderer.invoke(IPC.LAUNCHER.LAUNCH, params),
   },
 }
 

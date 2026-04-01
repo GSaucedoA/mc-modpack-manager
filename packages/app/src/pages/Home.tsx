@@ -1,6 +1,7 @@
 import { useI18n } from '../shared/i18n'
 import { useModpackStore } from '../features/modpack/store'
 import { useModpackUpdate } from '../features/modpack/hooks/useModpackUpdate'
+import { useLauncher } from '../features/launcher/hooks/useLauncher'
 import Button from '../shared/components/Button'
 
 // ─── Sub-componentes ──────────────────────────────────────────────────────────
@@ -68,6 +69,7 @@ export default function Home() {
   const { t } = useI18n()
   const modpack = useModpackStore(s => s.currentModpack)
   const { updateStatus, checkForUpdate } = useModpackUpdate()
+  const { selectedLauncherId, launching, launch } = useLauncher()
 
   const isOffline = updateStatus.state === 'offline'
   const isChecking = updateStatus.state === 'checking'
@@ -172,17 +174,37 @@ export default function Home() {
               <p className="text-xs text-muted">Debes actualizar antes de poder jugar</p>
             </>
           ) : (
-            <Button
-              variant="primary"
-              size="lg"
-              className="min-w-48 text-base"
-              disabled={!modpack || isChecking || isOffline || appUpdateRequired || hasError}
-            >
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />
-              </svg>
-              {t('home.playButton')}
-            </Button>
+            <>
+              <Button
+                variant="primary"
+                size="lg"
+                className="min-w-48 text-base"
+                disabled={
+                  !modpack ||
+                  isChecking ||
+                  isOffline ||
+                  appUpdateRequired ||
+                  hasError ||
+                  !selectedLauncherId ||
+                  launching
+                }
+                onClick={launch}
+              >
+                {launching ? (
+                  <Spinner />
+                ) : (
+                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />
+                  </svg>
+                )}
+                {launching ? 'Abriendo...' : t('home.playButton')}
+              </Button>
+              {!selectedLauncherId && modpack && (
+                <p className="text-xs text-muted">
+                  Configura un launcher en Ajustes para poder jugar
+                </p>
+              )}
+            </>
           )}
         </div>
       </div>
