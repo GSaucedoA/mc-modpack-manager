@@ -8,6 +8,8 @@ import type {
   ModSourceSearchParams,
   ModSourceResolveParams,
   ModSourceResolveDepsParams,
+  InstallModpackParams,
+  ApplyMigrationsParams,
 } from './ipc/types'
 
 const api: ElectronApi = {
@@ -24,6 +26,10 @@ const api: ElectronApi = {
       ipcRenderer.invoke(IPC.MODPACK.CREATE_REPO, params),
     connectRepo: (params: ConnectRepoParams) =>
       ipcRenderer.invoke(IPC.MODPACK.CONNECT_REPO, params),
+    install: (params: InstallModpackParams) =>
+      ipcRenderer.invoke(IPC.MODPACK.INSTALL, params),
+    applyMigrations: (params: ApplyMigrationsParams) =>
+      ipcRenderer.invoke(IPC.MODPACK.APPLY_MIGRATIONS, params),
   },
   modSource: {
     search: (params: ModSourceSearchParams) =>

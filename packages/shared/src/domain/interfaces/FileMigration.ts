@@ -4,6 +4,8 @@ export interface MigrationContext {
   newServerIp?: string
   oldVersion: string
   newVersion: string
+  /** Parámetros específicos de la definición de migración del manifest */
+  params?: Record<string, string>
 }
 
 export interface FileMigration {

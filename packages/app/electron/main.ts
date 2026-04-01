@@ -4,6 +4,7 @@ import { GitHubAdapter } from './infrastructure/GitHubAdapter'
 import { registerGithubIpcHandlers } from './ipc/github.ipc'
 import { registerModpackIpcHandlers } from './ipc/modpack.ipc'
 import { registerModSourceIpcHandlers } from './ipc/mod-sources.ipc'
+import { registerUpdateSystemIpcHandlers } from './ipc/update-system.ipc'
 
 // Instancia compartida del adaptador para toda la vida de la app
 const githubAdapter = new GitHubAdapter()
@@ -12,6 +13,7 @@ function registerIpcHandlers(): void {
   registerGithubIpcHandlers(githubAdapter)
   registerModpackIpcHandlers(githubAdapter)
   registerModSourceIpcHandlers()
+  registerUpdateSystemIpcHandlers()
 }
 
 function createWindow(): void {

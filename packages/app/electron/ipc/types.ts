@@ -11,6 +11,8 @@ export const IPC = {
     CHECK_UPDATE: 'modpack:check-update',
     CREATE_REPO: 'modpack:create-repo',
     CONNECT_REPO: 'modpack:connect-repo',
+    INSTALL: 'modpack:install',
+    APPLY_MIGRATIONS: 'modpack:apply-migrations',
   },
   MOD_SOURCE: {
     SEARCH: 'mod-source:search',
@@ -95,6 +97,33 @@ export interface ModSourceResolveDepsResult {
   unresolved: string[]
 }
 
+// ─── Install / Migrations ─────────────────────────────────────────────────────
+
+export interface InstallModpackParams {
+  manifest: ManifestVersion
+  instancePath: string
+  githubPat?: string
+}
+
+export interface InstallModpackResult {
+  installed: string[]
+  removed: string[]
+  skipped: string[]
+}
+
+export interface ApplyMigrationsParams {
+  manifest: ManifestVersion
+  instancePath: string
+  oldVersion: string
+  oldServerIp?: string
+}
+
+export interface ApplyMigrationsResult {
+  applied: string[]
+  skipped: string[]
+  failed: Array<{ id: string; error: string }>
+}
+
 // ─── Tipo del API expuesto al renderer ────────────────────────────────────────
 
 export interface ElectronApi {
@@ -106,6 +135,8 @@ export interface ElectronApi {
     checkForUpdate: (params: CheckUpdateParams) => Promise<CheckUpdateResult>
     createRepo: (params: CreateRepoParams) => Promise<RepoResult>
     connectRepo: (params: ConnectRepoParams) => Promise<RepoResult>
+    install: (params: InstallModpackParams) => Promise<InstallModpackResult>
+    applyMigrations: (params: ApplyMigrationsParams) => Promise<ApplyMigrationsResult>
   }
   modSource: {
     search: (params: ModSourceSearchParams) => Promise<ModSearchResult[]>
