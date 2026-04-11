@@ -52,6 +52,23 @@ export function registerModSourceIpcHandlers(): void {
     IPC.MOD_SOURCE.RESOLVE,
     async (_, params: ModSourceResolveParams): Promise<ModVersion> => {
       const source = getModSource(params.source, params.curseForgeApiKey)
+
+      if (params.versionId === 'latest') {
+        if (!params.gameVersion || !params.loader) {
+          throw new Error('gameVersion y loader son requeridos para resolver "latest"')
+        }
+
+        if (source instanceof CurseForgeModSource || source instanceof ModrinthModSource) {
+          const version = await source.getLatestVersionForProject(
+            params.sourceId,
+            params.gameVersion,
+            params.loader
+          )
+          if (!version) throw new Error('No se encontró una versión compatible')
+          return version
+        }
+      }
+
       return source.resolve(params.sourceId, params.versionId)
     },
   )

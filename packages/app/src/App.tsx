@@ -6,6 +6,10 @@ import Onboarding from './pages/Onboarding'
 import Home from './pages/Home'
 import Settings from './pages/Settings'
 import ModpackSettings from './pages/ModpackSettings'
+import ModList from './pages/Admin/ModList'
+import ModEditor from './pages/Admin/ModEditor'
+import Publish from './pages/Admin/Publish'
+import ServerConfig from './pages/Admin/ServerConfig'
 
 function MainLayout() {
   return (
@@ -35,6 +39,10 @@ function AppRoutes() {
         <Route path="/" element={<Home />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/modpack-settings" element={<ModpackSettings />} />
+        <Route path="/admin/mods" element={<ModList />} />
+        <Route path="/admin/mods/add" element={<ModEditor />} />
+        <Route path="/admin/publish" element={<Publish />} />
+        <Route path="/admin/server" element={<ServerConfig />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

@@ -6,6 +6,9 @@ export const IPC = {
   GITHUB: {
     VALIDATE_PAT: 'github:validate-pat',
     GET_USER: 'github:get-user',
+    LIST_RELEASES: 'github:list-releases',
+    CREATE_RELEASE: 'github:create-release',
+    UPLOAD_ASSET: 'github:upload-asset',
   },
   MODPACK: {
     CHECK_UPDATE: 'modpack:check-update',
@@ -27,6 +30,11 @@ export const IPC = {
   },
   SYSTEM: {
     SELECT_FOLDER: 'system:select-folder',
+  },
+  ADMIN: {
+    PUBLISH_RELEASE: 'admin:publish-release',
+    GENERATE_SERVER_MODS: 'admin:generate-server-mods',
+    SYNC_TO_SERVER: 'admin:sync-to-server',
   },
 } as const
 
@@ -86,6 +94,8 @@ export interface ModSourceResolveParams {
   source: 'modrinth' | 'curseforge' | 'local'
   sourceId: string
   versionId: string
+  gameVersion?: string
+  loader?: string
   curseForgeApiKey?: string
 }
 
@@ -169,6 +179,9 @@ export interface ElectronApi {
   github: {
     validatePat: (pat: string) => Promise<ValidatePatResult>
     getUser: (pat: string) => Promise<GetUserResult>
+    listReleases: (params: { owner: string; repo: string }) => Promise<any[]>
+    createRelease: (params: { owner: string; repo: string; tag: string; name: string; body: string }) => Promise<any>
+    uploadAsset: (params: { owner: string; repo: string; releaseId: number; name: string; path: string }) => Promise<any>
   }
   modpack: {
     checkForUpdate: (params: CheckUpdateParams) => Promise<CheckUpdateResult>
@@ -190,5 +203,22 @@ export interface ElectronApi {
   }
   system: {
     selectFolder: () => Promise<string | null>
+  }
+  admin: {
+    publishRelease: (params: { 
+      owner: string; 
+      repo: string; 
+      manifest: ManifestVersion;
+      tag: string;
+      name: string;
+      body: string;
+    }) => Promise<void>
+    generateServerMods: (params: { manifest: ManifestVersion; curseForgeApiKey?: string }) => Promise<string>
+    syncToServer: (params: { 
+      zipPath: string; 
+      serverUrl: string; 
+      apiKey: string;
+      serverId: string;
+    }) => Promise<void>
   }
 }

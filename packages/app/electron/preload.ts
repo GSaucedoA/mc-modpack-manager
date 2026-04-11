@@ -21,6 +21,12 @@ const api: ElectronApi = {
       ipcRenderer.invoke(IPC.GITHUB.VALIDATE_PAT, pat),
     getUser: (pat: string) =>
       ipcRenderer.invoke(IPC.GITHUB.GET_USER, pat),
+    listReleases: (params: { owner: string; repo: string }) =>
+      ipcRenderer.invoke(IPC.GITHUB.LIST_RELEASES, params),
+    createRelease: (params: { owner: string; repo: string; tag: string; name: string; body: string }) =>
+      ipcRenderer.invoke(IPC.GITHUB.CREATE_RELEASE, params),
+    uploadAsset: (params: { owner: string; repo: string; releaseId: number; name: string; path: string }) =>
+      ipcRenderer.invoke(IPC.GITHUB.UPLOAD_ASSET, params),
   },
   modpack: {
     checkForUpdate: (params: CheckUpdateParams) =>
@@ -55,6 +61,14 @@ const api: ElectronApi = {
   system: {
     selectFolder: () =>
       ipcRenderer.invoke(IPC.SYSTEM.SELECT_FOLDER),
+  },
+  admin: {
+    publishRelease: (params: { manifest: any }) =>
+      ipcRenderer.invoke(IPC.ADMIN.PUBLISH_RELEASE, params),
+    generateServerMods: (params: { manifest: any; curseForgeApiKey?: string }) =>
+      ipcRenderer.invoke(IPC.ADMIN.GENERATE_SERVER_MODS, params),
+    syncToServer: (params: { zipPath: string; serverUrl: string; apiKey: string }) =>
+      ipcRenderer.invoke(IPC.ADMIN.SYNC_TO_SERVER, params),
   },
 }
 

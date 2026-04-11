@@ -15,6 +15,9 @@ declare global {
           login: string
           avatarUrl: string
         }>
+        listReleases: (params: { owner: string; repo: string }) => Promise<any[]>
+        createRelease: (params: { owner: string; repo: string; tag: string; name: string; body: string }) => Promise<any>
+        uploadAsset: (params: { owner: string; repo: string; releaseId: number; name: string; path: string }) => Promise<any>
       }
       modpack: {
         checkForUpdate: (params: {
@@ -61,6 +64,8 @@ declare global {
           source: 'modrinth' | 'curseforge' | 'local'
           sourceId: string
           versionId: string
+          gameVersion?: string
+          loader?: string
           curseForgeApiKey?: string
         }) => Promise<ModVersion>
         resolveDeps: (params: {
@@ -86,6 +91,23 @@ declare global {
       }
       system: {
         selectFolder: () => Promise<string | null>
+      }
+      admin: {
+        publishRelease: (params: { 
+          owner: string; 
+          repo: string; 
+          manifest: ManifestVersion;
+          tag: string;
+          name: string;
+          body: string;
+        }) => Promise<void>
+        generateServerMods: (params: { manifest: ManifestVersion; curseForgeApiKey?: string }) => Promise<string>
+        syncToServer: (params: { 
+          zipPath: string; 
+          serverUrl: string; 
+          apiKey: string;
+          serverId: string;
+        }) => Promise<void>
       }
     }
   }

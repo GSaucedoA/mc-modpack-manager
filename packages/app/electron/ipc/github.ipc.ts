@@ -1,3 +1,4 @@
+import { readFile } from 'fs/promises'
 import { ipcMain } from 'electron'
 import type { GitHubAdapter } from '../infrastructure/GitHubAdapter'
 import { IPC } from './types'
@@ -25,5 +26,18 @@ export function registerGithubIpcHandlers(adapter: GitHubAdapter): void {
     adapter.authenticate(pat)
     const user = await adapter.getAuthenticatedUser()
     return user
+  })
+
+  ipcMain.handle(IPC.GITHUB.LIST_RELEASES, async (_, { owner, repo }) => {
+    return adapter.listReleases(owner, repo)
+  })
+
+  ipcMain.handle(IPC.GITHUB.CREATE_RELEASE, async (_, { owner, repo, tag, name, body }) => {
+    return adapter.createRelease(owner, repo, tag, name, body)
+  })
+
+  ipcMain.handle(IPC.GITHUB.UPLOAD_ASSET, async (_, { owner, repo, releaseId, name: assetName, path: assetPath }) => {
+    const assetData = await readFile(assetPath)
+    return adapter.uploadAsset(owner, repo, releaseId, assetName, assetData)
   })
 }

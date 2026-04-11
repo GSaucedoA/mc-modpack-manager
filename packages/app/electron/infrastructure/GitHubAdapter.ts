@@ -136,6 +136,38 @@ export class GitHubAdapter {
       private: data.private,
     }
   }
+
+  async listReleases(owner: string, repo: string): Promise<any[]> {
+    const client = this.makeClient()
+    const { data } = await client.repos.listReleases({ owner, repo })
+    return data
+  }
+
+  async createRelease(owner: string, repo: string, tag: string, name: string, body: string): Promise<any> {
+    const client = this.makeClient()
+    const { data } = await client.repos.createRelease({
+      owner,
+      repo,
+      tag_name: tag,
+      name,
+      body,
+      draft: false,
+      prerelease: false,
+    })
+    return data
+  }
+
+  async uploadAsset(owner: string, repo: string, releaseId: number, assetName: string, assetData: Buffer): Promise<any> {
+    const client = this.makeClient()
+    const { data } = await client.repos.uploadReleaseAsset({
+      owner,
+      repo,
+      release_id: releaseId,
+      name: assetName,
+      data: assetData as unknown as string, // La firma de Octokit es confusa aquí pero acepta Buffer
+    })
+    return data
+  }
 }
 
 export class GitHubAdapterError extends Error {

@@ -21,6 +21,18 @@ const PackageIcon = () => (
   </svg>
 )
 
+const AdminIcon = () => (
+  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+  </svg>
+)
+
+const ServerIcon = () => (
+  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 14.25h13.5m-13.5 0a3 3 0 0 1-3-3V7.5a3 3 0 0 1 3-3h13.5a3 3 0 0 1 3 3v3.75a3 3 0 0 1-3 3m-13.5 0a3 3 0 0 0-3 3v3.75a3 3 0 0 0 3 3h13.5a3 3 0 0 0 3-3v-3.75a3 3 0 0 0-3-3M6.75 6.75h.008v.008H6.75V6.75Zm0 9h.008v.008H6.75v-.008Z" />
+  </svg>
+)
+
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors duration-150 no-select ${
     isActive
@@ -32,6 +44,7 @@ export default function Sidebar() {
   const { t } = useI18n()
   const navigate = useNavigate()
   const reset = useModpackStore(s => s.resetOnboarding)
+  const githubPat = useModpackStore(s => s.githubPat)
 
   return (
     <aside className="w-52 flex-shrink-0 flex flex-col border-r border-border bg-surface h-full no-select">
@@ -63,6 +76,29 @@ export default function Sidebar() {
           {t('nav.settings')}
         </NavLink>
       </nav>
+
+      {/* Admin Section */}
+      {githubPat && (
+        <div className="px-2 pb-4">
+          <div className="px-3 mb-1 text-[10px] font-bold text-muted uppercase tracking-wider">
+            Admin
+          </div>
+          <nav className="space-y-0.5">
+            <NavLink to="/admin/mods" className={navLinkClass}>
+              <PackageIcon />
+              Mods
+            </NavLink>
+            <NavLink to="/admin/publish" className={navLinkClass}>
+              <AdminIcon />
+              Publicar
+            </NavLink>
+            <NavLink to="/admin/server" className={navLinkClass}>
+              <ServerIcon />
+              Servidor
+            </NavLink>
+          </nav>
+        </div>
+      )}
 
       {/* Reset onboarding (dev) */}
       {import.meta.env.DEV && (

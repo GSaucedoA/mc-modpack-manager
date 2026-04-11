@@ -16,12 +16,20 @@ interface ModpackStore {
   onboardingComplete: boolean
   updateStatus: UpdateStatus
   githubPat: string | null
+  curseForgeApiKey: string | null
+  serverSyncSettings?: {
+    baseUrl: string
+    apiKey: string
+    serverId: string
+  }
 
   setCurrentModpack: (modpack: Modpack | null) => void
   completeOnboarding: (modpack: Modpack) => void
   resetOnboarding: () => void
   setUpdateStatus: (status: UpdateStatus) => void
   setGithubPat: (pat: string | null) => void
+  setCurseForgeApiKey: (key: string | null) => void
+  setServerSyncSettings: (settings: { baseUrl: string; apiKey: string; serverId: string }) => void
   applyUpdate: (newVersion: string) => void
 }
 
@@ -32,6 +40,8 @@ export const useModpackStore = create<ModpackStore>()(
       onboardingComplete: false,
       updateStatus: { state: 'idle' },
       githubPat: null,
+      curseForgeApiKey: null,
+      // serverSyncSettings: undefined
 
       setCurrentModpack: modpack => set({ currentModpack: modpack }),
 
@@ -49,6 +59,10 @@ export const useModpackStore = create<ModpackStore>()(
 
       setGithubPat: pat => set({ githubPat: pat }),
 
+      setCurseForgeApiKey: key => set({ curseForgeApiKey: key }),
+
+      setServerSyncSettings: settings => set({ serverSyncSettings: settings }),
+
       // Actualiza la versión instalada después de un update exitoso
       applyUpdate: newVersion =>
         set(state => ({
@@ -60,10 +74,11 @@ export const useModpackStore = create<ModpackStore>()(
     }),
     {
       name: 'modpack-store',
-      // El PAT no se persiste en localStorage por seguridad
+      // El PAT y la API Key no se persisten en localStorage por seguridad
       partialize: state => ({
         currentModpack: state.currentModpack,
         onboardingComplete: state.onboardingComplete,
+        serverSyncSettings: state.serverSyncSettings,
       }),
     },
   ),

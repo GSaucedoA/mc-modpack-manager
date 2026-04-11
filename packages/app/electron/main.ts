@@ -1,15 +1,18 @@
 import { app, BrowserWindow, Menu } from 'electron'
 import { join } from 'path'
 import { GitHubAdapter } from './infrastructure/GitHubAdapter'
+import { FileSystemAdapter } from './infrastructure/FileSystemAdapter'
 import { registerGithubIpcHandlers } from './ipc/github.ipc'
 import { registerModpackIpcHandlers } from './ipc/modpack.ipc'
 import { registerModSourceIpcHandlers } from './ipc/mod-sources.ipc'
 import { registerUpdateSystemIpcHandlers } from './ipc/update-system.ipc'
 import { registerLauncherIpcHandlers } from './ipc/launcher.ipc'
 import { registerSystemIpcHandlers } from './ipc/system.ipc'
+import { registerAdminIpcHandlers } from './ipc/admin.ipc'
 
-// Instancia compartida del adaptador para toda la vida de la app
+// Instancias compartidas de los adaptadores para toda la vida de la app
 const githubAdapter = new GitHubAdapter()
+const fileSystemAdapter = new FileSystemAdapter()
 
 function registerIpcHandlers(): void {
   registerGithubIpcHandlers(githubAdapter)
@@ -18,6 +21,7 @@ function registerIpcHandlers(): void {
   registerUpdateSystemIpcHandlers()
   registerLauncherIpcHandlers()
   registerSystemIpcHandlers()
+  registerAdminIpcHandlers(githubAdapter, fileSystemAdapter)
 }
 
 function createWindow(): void {
