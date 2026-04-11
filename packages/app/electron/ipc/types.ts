@@ -4,6 +4,7 @@ import type { ManifestVersion, ModSearchResult, ModVersion } from '@mc-modpack-m
 
 export const IPC = {
   GITHUB: {
+    LOGIN: 'github:login',
     VALIDATE_PAT: 'github:validate-pat',
     GET_USER: 'github:get-user',
     LIST_RELEASES: 'github:list-releases',
@@ -203,6 +204,7 @@ export interface ApplyMigrationsResult {
 
 export interface ElectronApi {
   github: {
+    login: () => Promise<string>
     validatePat: (pat: string) => Promise<ValidatePatResult>
     getUser: (pat: string) => Promise<GetUserResult>
     listReleases: (params: { owner: string; repo: string }) => Promise<any[]>

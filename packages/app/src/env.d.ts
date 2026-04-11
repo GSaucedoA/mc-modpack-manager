@@ -6,6 +6,7 @@ declare global {
   interface Window {
     api: {
       github: {
+        login: () => Promise<string>
         validatePat: (pat: string) => Promise<{
           valid: boolean
           login?: string
