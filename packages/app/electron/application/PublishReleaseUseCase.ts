@@ -35,12 +35,28 @@ export class PublishReleaseUseCase {
     try {
       await mkdir(tempDir, { recursive: true })
 
-      // 1. Asegurar SHA256 reales para todos los mods
+      // 1. Crear release en GitHub primero para tener el ID donde subir assets
+      const release = await this.github.createRelease(owner, repo, tag, name, body)
+
+      // 2. Asegurar SHA256 reales y subir mods locales
       const updatedMods: ManifestMod[] = []
       for (const mod of manifest.mods) {
-        // Si es Modrinth o si sospechamos que el SHA256 es en realidad un SHA1 (longitud 40)
-        // CurseForge a veces da SHA1 si no hay SHA256 disponible
-        if (mod.source === 'modrinth' || mod.sha256.length === 40) {
+        if (mod.source === 'local' && mod.localPath) {
+          // Es un mod local pendiente de subir
+          const fileData = await import('fs/promises').then(fs => fs.readFile(mod.localPath!))
+          const assetName = mod.filename
+          
+          // Subir a GitHub
+          const asset = await this.github.uploadAsset(owner, repo, release.id, assetName, fileData)
+          
+          // El downloadUrl será el browser_download_url de GitHub
+          updatedMods.push({ 
+            ...mod, 
+            downloadUrl: asset.browser_download_url,
+            localPath: undefined // Limpiar el path local para el manifest final
+          })
+        } else if (mod.source === 'modrinth' || mod.sha256.length === 40) {
+          // Resolver y hashear mods de fuentes externas si es necesario
           const downloadUrl = await this.resolver.getDownloadUrl(mod)
           const tempFile = join(tempDir, mod.filename)
           
@@ -48,7 +64,6 @@ export class PublishReleaseUseCase {
           const realSha256 = await this.fs.sha256(tempFile)
           
           updatedMods.push({ ...mod, sha256: realSha256 })
-          // Limpiar el mod descargado para no ocupar espacio innecesario
           await rm(tempFile, { force: true })
         } else {
           updatedMods.push(mod)
@@ -60,11 +75,8 @@ export class PublishReleaseUseCase {
         mods: updatedMods,
       }
 
-      // 2. Guardar manifest final
+      // 3. Guardar manifest final
       await writeFile(manifestPath, JSON.stringify(finalManifest, null, 2), 'utf-8')
-
-      // 3. Crear release en GitHub
-      const release = await this.github.createRelease(owner, repo, tag, name, body)
 
       // 4. Subir el manifest como asset
       const manifestData = await import('fs/promises').then(fs => fs.readFile(manifestPath))

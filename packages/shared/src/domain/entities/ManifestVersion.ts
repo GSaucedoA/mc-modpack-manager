@@ -5,8 +5,10 @@ export interface ManifestMod {
   source: 'curseforge' | 'modrinth' | 'local'
   side: 'client' | 'server' | 'both'
   sha256: string
-  /** Solo presente cuando source es 'local' */
+  /** Solo presente cuando source es 'local' y el mod ya ha sido publicado */
   downloadUrl?: string
+  /** Solo presente durante el borrador en el panel de admin */
+  localPath?: string
 }
 
 export interface MigrationDefinition {

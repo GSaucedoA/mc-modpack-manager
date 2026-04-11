@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useI18n } from '../shared/i18n'
 import { useModpackStore } from '../features/modpack/store'
 import Button from '../shared/components/Button'
@@ -6,6 +7,23 @@ export default function ModpackSettings() {
   const { t } = useI18n()
   const modpack = useModpackStore(s => s.currentModpack)
   const reset = useModpackStore(s => s.resetOnboarding)
+  
+  const [isBackingUp, setIsBackingUp] = useState(false)
+  const [backupPath, setBackupPath] = useState<string | null>(null)
+
+  const handleCreateBackup = async () => {
+    if (!modpack) return
+    setIsBackingUp(true)
+    setBackupPath(null)
+    try {
+      const path = await window.api.system.createBackup(modpack.instancePath)
+      setBackupPath(path)
+    } catch (error) {
+      alert('Error al crear el backup')
+    } finally {
+      setIsBackingUp(false)
+    }
+  }
 
   return (
     <div className="max-w-2xl mx-auto px-8 py-8">
@@ -47,6 +65,31 @@ export default function ModpackSettings() {
               <div className="text-xs text-muted mb-1">Versión instalada</div>
               <div className="text-sm font-mono text-white">{modpack.currentPackVersion}</div>
             </div>
+          </div>
+
+          {/* Gestión de Archivos */}
+          <div className="rounded-xl border border-border bg-surface p-4 space-y-4">
+            <div className="flex items-start justify-between gap-6">
+              <div className="flex-1">
+                <div className="text-sm font-medium text-white">Backup de Seguridad</div>
+                <div className="text-xs text-muted mt-0.5 leading-relaxed">
+                  Crea una copia comprimida de toda la carpeta de la instancia (mundos, opciones, capturas, etc).
+                </div>
+              </div>
+              <Button 
+                variant="secondary" 
+                size="sm" 
+                onClick={handleCreateBackup}
+                disabled={isBackingUp}
+              >
+                {isBackingUp ? 'Creando...' : 'Crear Backup...'}
+              </Button>
+            </div>
+            {backupPath && (
+              <div className="p-3 rounded-lg bg-accent/10 border border-accent/20 text-accent text-xs break-all font-mono">
+                Backup guardado en: {backupPath}
+              </div>
+            )}
           </div>
 
           {/* Zona de peligro */}

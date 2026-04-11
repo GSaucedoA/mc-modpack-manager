@@ -68,14 +68,42 @@ export default function ModEditor() {
     }
   }
 
+  const handleImportLocal = async () => {
+    try {
+      const filePath = await window.api.system.selectFile([{ name: 'Minecraft Mod', extensions: ['jar'] }])
+      if (!filePath || !draftManifest) return
+
+      const filename = filePath.split(/[\\\/]/).pop() || 'mod.jar'
+      const sha256 = await window.api.system.getFileHash(filePath)
+
+      const manifestMod: ManifestMod = {
+        filename,
+        sourceId: filename, // Para local usamos el nombre como ID
+        versionId: 'local',
+        source: 'local',
+        side: 'both',
+        sha256,
+        localPath: filePath, // Guardamos la ruta para subirlo al publicar
+      }
+
+      addMod(manifestMod)
+      navigate('/admin/mods')
+    } catch (err) {
+      setError('Error al importar el archivo local.')
+    }
+  }
+
   return (
     <div className="p-8 max-w-4xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-white">Añadir Mod</h1>
-          <p className="text-muted text-sm">Busca mods en CurseForge o Modrinth para tu pack</p>
+          <p className="text-muted text-sm">Busca mods en CurseForge o Modrinth, o sube uno local</p>
         </div>
-        <Button variant="secondary" onClick={() => navigate('/admin/mods')}>Volver</Button>
+        <div className="flex gap-2">
+          <Button variant="secondary" onClick={handleImportLocal}>Importar Local...</Button>
+          <Button variant="ghost" onClick={() => navigate('/admin/mods')}>Volver</Button>
+        </div>
       </div>
 
       <div className="flex gap-3">
