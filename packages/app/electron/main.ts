@@ -2,6 +2,7 @@ import { app, BrowserWindow, Menu } from 'electron'
 import { join } from 'path'
 import { GitHubAdapter } from './infrastructure/GitHubAdapter'
 import { FileSystemAdapter } from './infrastructure/FileSystemAdapter'
+import { LoggerService } from './infrastructure/LoggerService'
 import { registerGithubIpcHandlers } from './ipc/github.ipc'
 import { registerModpackIpcHandlers } from './ipc/modpack.ipc'
 import { registerModSourceIpcHandlers } from './ipc/mod-sources.ipc'
@@ -14,6 +15,10 @@ import { registerAppUpdateIpcHandlers } from './ipc/app-update.ipc'
 // Instancias compartidas de los adaptadores para toda la vida de la app
 const githubAdapter = new GitHubAdapter()
 const fileSystemAdapter = new FileSystemAdapter()
+const logger = new LoggerService(app.getPath('userData'))
+
+// Interceptar consola para guardar en app.log
+logger.hookConsole()
 
 function registerIpcHandlers(): void {
   registerGithubIpcHandlers(githubAdapter)
@@ -21,7 +26,7 @@ function registerIpcHandlers(): void {
   registerModSourceIpcHandlers()
   registerUpdateSystemIpcHandlers()
   registerLauncherIpcHandlers()
-  registerSystemIpcHandlers()
+  registerSystemIpcHandlers(logger, fileSystemAdapter)
   registerAdminIpcHandlers(githubAdapter, fileSystemAdapter)
   registerAppUpdateIpcHandlers()
 }

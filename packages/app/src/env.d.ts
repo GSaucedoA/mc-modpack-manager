@@ -92,7 +92,12 @@ declare global {
       }
       system: {
         selectFolder: () => Promise<string | null>
+        selectFile: (filters: Array<{ name: string; extensions: string[] }>) => Promise<string | null>
+        getFileHash: (filePath: string) => Promise<string>
         getAppVersion: () => Promise<string>
+        exportDiagnostics: () => Promise<boolean>
+        detectJava: () => Promise<{ version: number | null; fullVersion: string | null; valid: boolean }>
+        createBackup: (instancePath: string) => Promise<string | null>
       }
       appUpdate: {
         check: () => Promise<{ version: string; releaseDate: string; releaseNotes?: string } | null>

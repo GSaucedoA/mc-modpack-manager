@@ -30,7 +30,12 @@ export const IPC = {
   },
   SYSTEM: {
     SELECT_FOLDER: 'system:select-folder',
+    SELECT_FILE: 'system:select-file',
+    GET_FILE_HASH: 'system:get-file-hash',
     GET_APP_VERSION: 'system:get-app-version',
+    EXPORT_DIAGNOSTICS: 'system:export-diagnostics',
+    DETECT_JAVA: 'system:detect-java',
+    CREATE_BACKUP: 'system:create-backup',
   },
   ADMIN: {
     PUBLISH_RELEASE: 'admin:publish-release',
@@ -89,6 +94,12 @@ export interface AppUpdateInfo {
   version: string
   releaseDate: string
   releaseNotes?: string
+}
+
+export interface JavaInfo {
+  version: number | null
+  fullVersion: string | null
+  valid: boolean
 }
 
 // ─── Mod Sources ─────────────────────────────────────────────────────────────
@@ -218,7 +229,12 @@ export interface ElectronApi {
   }
   system: {
     selectFolder: () => Promise<string | null>
+    selectFile: (filters: Array<{ name: string; extensions: string[] }>) => Promise<string | null>
+    getFileHash: (filePath: string) => Promise<string>
     getAppVersion: () => Promise<string>
+    exportDiagnostics: () => Promise<boolean>
+    detectJava: () => Promise<JavaInfo>
+    createBackup: (instancePath: string) => Promise<string | null>
   }
   admin: {
     publishRelease: (params: { 

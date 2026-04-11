@@ -226,6 +226,34 @@ export default function Settings() {
         </div>
       </div>
 
+      {/* Diagnóstico */}
+      <div className="mb-8">
+        <SectionTitle>Diagnóstico</SectionTitle>
+        <div className="rounded-xl border border-border bg-surface p-4">
+          <div className="flex items-start justify-between gap-6">
+            <div className="flex-1">
+              <div className="text-sm font-medium text-white">Reporte de Errores</div>
+              <div className="text-xs text-muted mt-0.5 leading-relaxed">
+                Si experimentas problemas, genera un archivo de diagnóstico para enviarlo al equipo de soporte. 
+                Contiene logs recientes e información del sistema.
+              </div>
+            </div>
+            <Button 
+              variant="secondary" 
+              size="sm"
+              onClick={async () => {
+                const success = await window.api.system.exportDiagnostics()
+                if (success) {
+                  alert('Reporte exportado correctamente.')
+                }
+              }}
+            >
+              Exportar...
+            </Button>
+          </div>
+        </div>
+      </div>
+
       {/* Versión */}
       <div>
         <SectionTitle>{t('settings.appVersion')}</SectionTitle>

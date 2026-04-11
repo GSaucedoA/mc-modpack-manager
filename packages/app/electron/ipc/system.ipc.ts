@@ -1,7 +1,12 @@
 import { ipcMain, dialog, app } from 'electron'
 import { IPC } from './types'
+import { LoggerService } from '../infrastructure/LoggerService'
+import { ExportDiagnosticsUseCase } from '../application/ExportDiagnosticsUseCase'
+import { JavaDetector } from '../infrastructure/JavaDetector'
+import { FileSystemAdapter } from '../infrastructure/FileSystemAdapter'
+import { CreateInstanceBackupUseCase } from '../application/CreateInstanceBackupUseCase'
 
-export function registerSystemIpcHandlers() {
+export function registerSystemIpcHandlers(logger: LoggerService, fs: FileSystemAdapter) {
   ipcMain.handle(IPC.SYSTEM.SELECT_FOLDER, async () => {
     const result = await dialog.showOpenDialog({
       properties: ['openDirectory'],
@@ -14,7 +19,61 @@ export function registerSystemIpcHandlers() {
     return result.filePaths[0]
   })
 
+  ipcMain.handle(IPC.SYSTEM.SELECT_FILE, async (_, filters) => {
+    const result = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: filters
+    })
+
+    if (result.canceled || result.filePaths.length === 0) {
+      return null
+    }
+
+    return result.filePaths[0]
+  })
+
+  ipcMain.handle(IPC.SYSTEM.GET_FILE_HASH, async (_, filePath) => {
+    return fs.sha256(filePath)
+  })
+
   ipcMain.handle(IPC.SYSTEM.GET_APP_VERSION, async () => {
     return app.getVersion()
+  })
+
+  ipcMain.handle(IPC.SYSTEM.EXPORT_DIAGNOSTICS, async () => {
+    const { filePath, canceled } = await dialog.showSaveDialog({
+      title: 'Exportar Reporte de Error',
+      defaultPath: `diagnostico-mcmm-${Date.now()}.zip`,
+      filters: [{ name: 'Archivo ZIP', extensions: ['zip'] }]
+    })
+
+    if (canceled || !filePath) return false
+
+    try {
+      const useCase = new ExportDiagnosticsUseCase()
+      await useCase.execute({
+        outputPath: filePath,
+        logPath: logger.getLogPath()
+      })
+      return true
+    } catch (error) {
+      console.error('Fallo al exportar diagnóstico:', error)
+      return false
+    }
+  })
+
+  ipcMain.handle(IPC.SYSTEM.DETECT_JAVA, async () => {
+    const detector = new JavaDetector()
+    return detector.detect()
+  })
+
+  ipcMain.handle(IPC.SYSTEM.CREATE_BACKUP, async (_, instancePath) => {
+    try {
+      const useCase = new CreateInstanceBackupUseCase()
+      return await useCase.execute(instancePath)
+    } catch (error) {
+      console.error('Error creando backup:', error)
+      return null
+    }
   })
 }
