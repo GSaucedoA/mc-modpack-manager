@@ -12,7 +12,8 @@ type UpdateStatus =
   | { state: 'error'; message: string }
 
 interface ModpackStore {
-  currentModpack: Modpack | null
+  modpacks: Modpack[]
+  activeModpackId: string | null
   onboardingComplete: boolean
   updateStatus: UpdateStatus
   githubPat: string | null
@@ -23,7 +24,13 @@ interface ModpackStore {
     serverId: string
   }
 
+  // Getters (compatibilidad)
+  currentModpack: Modpack | null
+
   setCurrentModpack: (modpack: Modpack | null) => void
+  addModpack: (modpack: Modpack) => void
+  removeModpack: (id: string) => void
+  selectModpack: (id: string) => void
   completeOnboarding: (modpack: Modpack) => void
   resetOnboarding: () => void
   setUpdateStatus: (status: UpdateStatus) => void
@@ -35,22 +42,65 @@ interface ModpackStore {
 
 export const useModpackStore = create<ModpackStore>()(
   persist(
-    set => ({
-      currentModpack: null,
+    (set, get) => ({
+      modpacks: [],
+      activeModpackId: null,
       onboardingComplete: false,
       updateStatus: { state: 'idle' },
       githubPat: null,
       curseForgeApiKey: null,
-      // serverSyncSettings: undefined
 
-      setCurrentModpack: modpack => set({ currentModpack: modpack }),
+      // Getter para compatibilidad con código existente
+      get currentModpack() {
+        const state = get()
+        return state.modpacks.find(m => m.id === state.activeModpackId) ?? null
+      },
+
+      setCurrentModpack: modpack => {
+        if (!modpack) {
+          set({ activeModpackId: null })
+          return
+        }
+        set(state => {
+          const exists = state.modpacks.find(m => m.id === modpack.id)
+          const nextModpacks = exists 
+            ? state.modpacks.map(m => m.id === modpack.id ? modpack : m)
+            : [...state.modpacks, modpack]
+          return { modpacks: nextModpacks, activeModpackId: modpack.id }
+        })
+      },
+
+      addModpack: modpack => set(state => ({
+        modpacks: [...state.modpacks, modpack],
+        activeModpackId: modpack.id
+      })),
+
+      removeModpack: id => set(state => {
+        const nextModpacks = state.modpacks.filter(m => m.id !== id)
+        let nextActiveId = state.activeModpackId
+        if (nextActiveId === id) {
+          nextActiveId = nextModpacks[0]?.id ?? null
+        }
+        return { 
+          modpacks: nextModpacks, 
+          activeModpackId: nextActiveId,
+          onboardingComplete: nextModpacks.length > 0
+        }
+      }),
+
+      selectModpack: id => set({ activeModpackId: id, updateStatus: { state: 'idle' } }),
 
       completeOnboarding: modpack =>
-        set({ currentModpack: modpack, onboardingComplete: true }),
+        set(state => ({ 
+          modpacks: [...state.modpacks, modpack], 
+          activeModpackId: modpack.id,
+          onboardingComplete: true 
+        })),
 
       resetOnboarding: () =>
         set({
-          currentModpack: null,
+          modpacks: [],
+          activeModpackId: null,
           onboardingComplete: false,
           updateStatus: { state: 'idle' },
         }),
@@ -76,7 +126,8 @@ export const useModpackStore = create<ModpackStore>()(
       name: 'modpack-store',
       // El PAT y la API Key no se persisten en localStorage por seguridad
       partialize: state => ({
-        currentModpack: state.currentModpack,
+        modpacks: state.modpacks,
+        activeModpackId: state.activeModpackId,
         onboardingComplete: state.onboardingComplete,
         serverSyncSettings: state.serverSyncSettings,
       }),

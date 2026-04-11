@@ -61,7 +61,11 @@ export class NeoForgeModLoader implements ModLoader {
   }
 
   async isInstalled(version: ModLoaderVersion, instancePath: string): Promise<boolean> {
-    // Verificar si el archivo JAR del loader existe en el directorio de librerías
+    // 1. Verificar el JSON de la versión que espera el launcher
+    const versionId = `${version.gameVersion}-neoforge-${version.loaderVersion}`
+    const jsonPath = join(instancePath, 'versions', versionId, `${versionId}.json`)
+    
+    // 2. Verificar si el archivo JAR del loader existe en el directorio de librerías
     const jarPath = join(
       instancePath,
       'libraries',
@@ -71,6 +75,7 @@ export class NeoForgeModLoader implements ModLoader {
       version.loaderVersion,
       `neoforge-${version.loaderVersion}-universal.jar`
     )
-    return existsSync(jarPath)
+    
+    return existsSync(jsonPath) && existsSync(jarPath)
   }
 }

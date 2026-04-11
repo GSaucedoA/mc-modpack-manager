@@ -66,15 +66,16 @@ export class OfficialLauncherIntegration implements LauncherIntegration {
   readonly displayName = 'Launcher Oficial de Minecraft'
 
   /** Retorna la ruta del directorio .minecraft si el launcher está instalado. */
-  async detect(): Promise<string | null> {
+  async detect(customPath?: string): Promise<string | null> {
+    if (customPath && existsSync(customPath)) return customPath
     for (const dir of getDefaultMinecraftDirs()) {
       if (existsSync(dir)) return dir
     }
     return null
   }
 
-  async listProfiles(): Promise<LauncherProfile[]> {
-    const mcDir = await this.detect()
+  async listProfiles(customPath?: string): Promise<LauncherProfile[]> {
+    const mcDir = await this.detect(customPath)
     if (!mcDir) return []
 
     const profilesPath = join(mcDir, 'launcher_profiles.json')
@@ -98,8 +99,8 @@ export class OfficialLauncherIntegration implements LauncherIntegration {
     }
   }
 
-  async createOrUpdateProfile(profile: LauncherProfile): Promise<void> {
-    const mcDir = await this.detect()
+  async createOrUpdateProfile(profile: LauncherProfile, customPath?: string): Promise<void> {
+    const mcDir = await this.detect(customPath)
     if (!mcDir) throw new Error('Launcher oficial no encontrado')
 
     const profilesPath = join(mcDir, 'launcher_profiles.json')
@@ -129,7 +130,7 @@ export class OfficialLauncherIntegration implements LauncherIntegration {
     await writeFile(profilesPath, JSON.stringify(data, null, 2), 'utf-8')
   }
 
-  async launch(profileId: string): Promise<void> {
+  async launch(profileId: string, _customPath?: string): Promise<void> {
     const execPath = getLauncherExecutables().find(p => existsSync(p))
 
     if (execPath) {

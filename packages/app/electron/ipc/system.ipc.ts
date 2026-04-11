@@ -1,4 +1,4 @@
-import { ipcMain, dialog } from 'electron'
+import { ipcMain, dialog, app } from 'electron'
 import { IPC } from './types'
 
 export function registerSystemIpcHandlers() {
@@ -12,5 +12,9 @@ export function registerSystemIpcHandlers() {
     }
 
     return result.filePaths[0]
+  })
+
+  ipcMain.handle(IPC.SYSTEM.GET_APP_VERSION, async () => {
+    return app.getVersion()
   })
 }

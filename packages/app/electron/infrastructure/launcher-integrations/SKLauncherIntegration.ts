@@ -66,15 +66,16 @@ export class SKLauncherIntegration implements LauncherIntegration {
   readonly id = 'sklauncher'
   readonly displayName = 'SKLauncher'
 
-  async detect(): Promise<string | null> {
+  async detect(customPath?: string): Promise<string | null> {
+    if (customPath && existsSync(customPath)) return customPath
     for (const dir of getSKLauncherDirs()) {
       if (existsSync(dir)) return dir
     }
     return null
   }
 
-  async listProfiles(): Promise<LauncherProfile[]> {
-    const skDir = await this.detect()
+  async listProfiles(customPath?: string): Promise<LauncherProfile[]> {
+    const skDir = await this.detect(customPath)
     if (!skDir) return []
 
     // SKLauncher reutiliza el formato launcher_profiles.json de Mojang
@@ -99,8 +100,8 @@ export class SKLauncherIntegration implements LauncherIntegration {
     }
   }
 
-  async createOrUpdateProfile(profile: LauncherProfile): Promise<void> {
-    const skDir = await this.detect()
+  async createOrUpdateProfile(profile: LauncherProfile, customPath?: string): Promise<void> {
+    const skDir = await this.detect(customPath)
     if (!skDir) throw new Error('SKLauncher no encontrado')
 
     const profilesPath = join(skDir, 'launcher_profiles.json')
@@ -129,7 +130,7 @@ export class SKLauncherIntegration implements LauncherIntegration {
     await writeFile(profilesPath, JSON.stringify(data, null, 2), 'utf-8')
   }
 
-  async launch(profileId: string): Promise<void> {
+  async launch(profileId: string, _customPath?: string): Promise<void> {
     const execPath = getSKLauncherExecutables().find(p => existsSync(p))
 
     if (!execPath) {

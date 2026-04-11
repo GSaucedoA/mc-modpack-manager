@@ -11,8 +11,8 @@ export interface LauncherIntegration {
   readonly displayName: string
 
   /** Retorna la ruta de instalación o null si el launcher no está instalado */
-  detect(): Promise<string | null>
-  listProfiles(): Promise<LauncherProfile[]>
-  createOrUpdateProfile(profile: LauncherProfile): Promise<void>
-  launch(profileId: string): Promise<void>
+  detect(customPath?: string): Promise<string | null>
+  listProfiles(customPath?: string): Promise<LauncherProfile[]>
+  createOrUpdateProfile(profile: LauncherProfile, customPath?: string): Promise<void>
+  launch(profileId: string, customPath?: string): Promise<void>
 }

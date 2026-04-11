@@ -63,18 +63,21 @@ describe('NeoForgeModLoader', () => {
     expect(onProgress).toHaveBeenCalledWith(100)
   })
 
-  it('should check if jar exists in isInstalled()', async () => {
+  it('should check if jar and json exists in isInstalled()', async () => {
     const version = {
       id: 'neoforge-21.1.0',
       loaderVersion: '21.1.0',
       gameVersion: '1.21.1',
       stable: true,
     }
-    vi.mocked(existsSync).mockReturnValueOnce(true)
+    vi.mocked(existsSync).mockReturnValue(true)
 
     const installed = await loader.isInstalled(version, '/instance')
 
     expect(installed).toBe(true)
+    expect(existsSync).toHaveBeenCalledWith(
+      expect.stringContaining(join('versions', '1.21.1-neoforge-21.1.0'))
+    )
     expect(existsSync).toHaveBeenCalledWith(
       expect.stringContaining(join('libraries', 'net', 'neoforged', 'neoforge', '21.1.0'))
     )

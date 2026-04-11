@@ -17,6 +17,7 @@ interface OnboardingState {
   instancePath: string
   instanceType: InstanceType
   selectedLauncher: string | null
+  launcherDataPath: string | null
 }
 
 // ─── Indicador de pasos ───────────────────────────────────────────────────────
@@ -356,11 +357,15 @@ const SUPPORTED_LAUNCHERS = [
 
 function StepLauncher({
   selected,
+  customPath,
   onSelect,
+  onCustomPathChange,
   onNext,
 }: {
   selected: string | null
+  customPath: string | null
   onSelect: (id: string) => void
+  onCustomPathChange: (path: string | null) => void
   onNext: () => void
 }) {
   const { t } = useI18n()
@@ -384,34 +389,53 @@ function StepLauncher({
           const isDetected = !!detection
 
           return (
-            <button
-              key={launcher.id}
-              onClick={() => onSelect(launcher.id)}
-              className={`w-full text-left p-4 rounded-xl border transition-all duration-150 ${
-                selected === launcher.id
-                  ? 'border-accent bg-accent/5'
-                  : 'border-border bg-surface hover:border-accent/40'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${selected === launcher.id ? 'border-accent' : 'border-muted'}`}>
-                  {selected === launcher.id && <div className="w-2 h-2 rounded-full bg-accent" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-white text-sm">{launcher.name}</span>
-                    {isDetected && (
-                      <span className="text-xs px-1.5 py-0.5 rounded bg-accent/10 text-accent border border-accent/20">
-                        detectado
-                      </span>
+            <div key={launcher.id} className="space-y-2">
+              <button
+                onClick={() => onSelect(launcher.id)}
+                className={`w-full text-left p-4 rounded-xl border transition-all duration-150 ${
+                  selected === launcher.id
+                    ? 'border-accent bg-accent/5'
+                    : 'border-border bg-surface hover:border-accent/40'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${selected === launcher.id ? 'border-accent' : 'border-muted'}`}>
+                    {selected === launcher.id && <div className="w-2 h-2 rounded-full bg-accent" />}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-medium text-white text-sm">{launcher.name}</span>
+                      {isDetected && (
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-accent/10 text-accent border border-accent/20">
+                          detectado
+                        </span>
+                      )}
+                    </div>
+                    {(detection?.installPath || (selected === launcher.id && customPath)) && (
+                      <div className="text-xs text-muted mt-0.5 truncate">
+                        {selected === launcher.id && customPath ? customPath : detection?.installPath}
+                      </div>
                     )}
                   </div>
-                  {detection?.installPath && (
-                    <div className="text-xs text-muted mt-0.5 truncate">{detection.installPath}</div>
-                  )}
                 </div>
-              </div>
-            </button>
+              </button>
+              
+              {selected === launcher.id && !isDetected && !customPath && (
+                <div className="px-4 pb-2">
+                  <p className="text-xs text-warning mb-2">No se detectó automáticamente. Selecciona la carpeta .minecraft manualmente.</p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={async () => {
+                      const path = await window.api.system.selectFolder()
+                      if (path) onCustomPathChange(path)
+                    }}
+                  >
+                    Seleccionar carpeta...
+                  </Button>
+                </div>
+              )}
+            </div>
           )
         })}
       </div>
@@ -459,6 +483,7 @@ export default function Onboarding() {
     instancePath: '',
     instanceType: 'isolated',
     selectedLauncher: null,
+    launcherDataPath: null,
   })
 
   const update = (partial: Partial<OnboardingState>) =>
@@ -482,6 +507,7 @@ export default function Onboarding() {
       currentPackVersion: '0.0.0',
       // exactOptionalPropertyTypes: solo asignar si hay valor
       ...(state.selectedLauncher ? { launcherId: state.selectedLauncher } : {}),
+      ...(state.launcherDataPath ? { launcherDataPath: state.launcherDataPath } : {}),
     }
 
     // Crear perfil en el launcher si se seleccionó uno
@@ -489,6 +515,7 @@ export default function Onboarding() {
       try {
         await window.api.launcher.createOrUpdateProfile({
           launcherId: state.selectedLauncher,
+          customPath: state.launcherDataPath ?? undefined,
           profile: {
             id: modpack.id,
             name: modpack.name,
@@ -538,7 +565,9 @@ export default function Onboarding() {
         return (
           <StepLauncher
             selected={state.selectedLauncher}
-            onSelect={v => update({ selectedLauncher: v })}
+            customPath={state.launcherDataPath}
+            onSelect={v => update({ selectedLauncher: v, launcherDataPath: null })}
+            onCustomPathChange={v => update({ launcherDataPath: v })}
             onNext={goNext}
           />
         )

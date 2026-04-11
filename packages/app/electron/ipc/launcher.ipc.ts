@@ -39,7 +39,7 @@ export function registerLauncherIpcHandlers(): void {
   ipcMain.handle(
     IPC.LAUNCHER.LIST_PROFILES,
     async (_, params: ListProfilesParams): Promise<LauncherProfileInfo[]> => {
-      return getLauncher(params.launcherId).listProfiles()
+      return getLauncher(params.launcherId).listProfiles(params.customPath)
     },
   )
 
@@ -53,14 +53,14 @@ export function registerLauncherIpcHandlers(): void {
         gameVersion: params.profile.gameVersion,
         loaderVersion: params.profile.loaderVersion,
       }
-      return getLauncher(params.launcherId).createOrUpdateProfile(profile)
+      return getLauncher(params.launcherId).createOrUpdateProfile(profile, params.customPath)
     },
   )
 
   ipcMain.handle(
     IPC.LAUNCHER.LAUNCH,
     async (_, params: LaunchParams): Promise<void> => {
-      return getLauncher(params.launcherId).launch(params.profileId)
+      return getLauncher(params.launcherId).launch(params.profileId, params.customPath)
     },
   )
 }

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { useLauncherStore } from '../store'
+import { useModpackStore } from '../../modpack/store'
 import type { Modpack, ManifestVersion } from '@mc-modpack-manager/shared'
 
 export function useLauncher() {
   const { selectedLauncherId, activeProfileId, setDetected, selectLauncher, setActiveProfile } =
     useLauncherStore()
+  const modpack = useModpackStore(s => s.currentModpack)
   const [launching, setLaunching] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -20,6 +22,7 @@ export function useLauncher() {
     const profileId = `mcmm-${modpack.id}`
     await window.api.launcher.createOrUpdateProfile({
       launcherId: selectedLauncherId,
+      customPath: modpack.launcherDataPath ?? undefined,
       profile: {
         id: profileId,
         name: modpack.name,
@@ -46,6 +49,7 @@ export function useLauncher() {
       await window.api.launcher.launch({
         launcherId: selectedLauncherId,
         profileId: activeProfileId,
+        customPath: modpack?.launcherDataPath ?? undefined,
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al lanzar el launcher')

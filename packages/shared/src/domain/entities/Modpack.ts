@@ -9,6 +9,8 @@ export interface Modpack {
   currentPackVersion: string
   /** ID del launcher seleccionado por el usuario */
   launcherId?: string
+  /** Ruta personalizada de los datos del launcher (ej. .minecraft) */
+  launcherDataPath?: string
   /** ID del perfil en el launcher */
   launcherProfileId?: string
 }

@@ -43,8 +43,22 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 export default function Sidebar() {
   const { t } = useI18n()
   const navigate = useNavigate()
-  const reset = useModpackStore(s => s.resetOnboarding)
-  const githubPat = useModpackStore(s => s.githubPat)
+  const { 
+    modpacks, 
+    activeModpackId, 
+    selectModpack, 
+    resetOnboarding, 
+    githubPat 
+  } = useModpackStore()
+
+  const handleAddModpack = () => {
+    // Para agregar un modpack, simplemente reseteamos el flag de onboardingComplete
+    // pero sin borrar los modpacks existentes.
+    // Sin embargo, el store actual usa onboardingComplete: modpacks.length > 0
+    // Así que necesitamos una forma de forzar el onboarding.
+    useModpackStore.setState({ onboardingComplete: false })
+    navigate('/')
+  }
 
   return (
     <aside className="w-52 flex-shrink-0 flex flex-col border-r border-border bg-surface h-full no-select">
@@ -59,6 +73,41 @@ export default function Sidebar() {
           </svg>
         </div>
         <span className="font-semibold text-white text-sm leading-tight">MCModPack<br/>Manager</span>
+      </div>
+
+      {/* Selector de Modpacks */}
+      <div className="px-2 py-4 border-b border-border">
+        <div className="px-3 mb-2 text-[10px] font-bold text-muted uppercase tracking-wider flex items-center justify-between">
+          <span>Modpacks</span>
+          <button 
+            onClick={handleAddModpack}
+            className="text-accent hover:text-white transition-colors"
+            title="Añadir Modpack"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+          </button>
+        </div>
+        <div className="space-y-0.5">
+          {modpacks.map(mp => (
+            <button
+              key={mp.id}
+              onClick={() => {
+                selectModpack(mp.id)
+                navigate('/')
+              }}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150 ${
+                activeModpackId === mp.id
+                  ? 'bg-accent/10 text-accent font-medium border border-accent/20'
+                  : 'text-muted hover:text-white hover:bg-surface-2 border border-transparent'
+              }`}
+            >
+              <div className={`w-1.5 h-1.5 rounded-full ${activeModpackId === mp.id ? 'bg-accent animate-pulse' : 'bg-muted/30'}`} />
+              <span className="truncate">{mp.name}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Nav */}
