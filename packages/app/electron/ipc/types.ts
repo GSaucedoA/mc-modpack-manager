@@ -30,11 +30,17 @@ export const IPC = {
   },
   SYSTEM: {
     SELECT_FOLDER: 'system:select-folder',
+    GET_APP_VERSION: 'system:get-app-version',
   },
   ADMIN: {
     PUBLISH_RELEASE: 'admin:publish-release',
     GENERATE_SERVER_MODS: 'admin:generate-server-mods',
     SYNC_TO_SERVER: 'admin:sync-to-server',
+  },
+  APP_UPDATE: {
+    CHECK: 'app-update:check',
+    DOWNLOAD: 'app-update:download',
+    INSTALL: 'app-update:install',
   },
 } as const
 
@@ -77,6 +83,12 @@ export interface RepoResult {
   repo: string
   htmlUrl: string
   created: boolean
+}
+
+export interface AppUpdateInfo {
+  version: string
+  releaseDate: string
+  releaseNotes?: string
 }
 
 // ─── Mod Sources ─────────────────────────────────────────────────────────────
@@ -134,16 +146,19 @@ export interface LauncherProfileInfo {
 
 export interface ListProfilesParams {
   launcherId: string
+  customPath?: string
 }
 
 export interface CreateOrUpdateProfileParams {
   launcherId: string
+  customPath?: string
   profile: LauncherProfileInfo
 }
 
 export interface LaunchParams {
   launcherId: string
   profileId: string
+  customPath?: string
 }
 
 // ─── Install / Migrations ─────────────────────────────────────────────────────
@@ -203,6 +218,7 @@ export interface ElectronApi {
   }
   system: {
     selectFolder: () => Promise<string | null>
+    getAppVersion: () => Promise<string>
   }
   admin: {
     publishRelease: (params: { 
@@ -220,5 +236,10 @@ export interface ElectronApi {
       apiKey: string;
       serverId: string;
     }) => Promise<void>
+  }
+  appUpdate: {
+    check: () => Promise<AppUpdateInfo | null>
+    download: () => Promise<void>
+    install: () => Promise<void>
   }
 }

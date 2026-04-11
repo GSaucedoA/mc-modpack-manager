@@ -1,7 +1,9 @@
+import { useEffect } from 'react'
 import { useI18n } from '../shared/i18n'
 import { useModpackStore } from '../features/modpack/store'
 import { useModpackUpdate } from '../features/modpack/hooks/useModpackUpdate'
 import { useLauncher } from '../features/launcher/hooks/useLauncher'
+import { useAppUpdateStore } from '../features/app-update/store'
 import Button from '../shared/components/Button'
 
 // ─── Sub-componentes ──────────────────────────────────────────────────────────
@@ -70,6 +72,11 @@ export default function Home() {
   const modpack = useModpackStore(s => s.currentModpack)
   const { updateStatus, checkForUpdate } = useModpackUpdate()
   const { selectedLauncherId, launching, launch } = useLauncher()
+  const { status: appStatus, downloadAppUpdate, installAppUpdate, checkForAppUpdate } = useAppUpdateStore()
+
+  useEffect(() => {
+    checkForAppUpdate()
+  }, [])
 
   const isOffline = updateStatus.state === 'offline'
   const isChecking = updateStatus.state === 'checking'
@@ -125,7 +132,44 @@ export default function Home() {
           <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
           </svg>
-          Actualiza MCModPackManager a la versión {updateStatus.minimumAppVersion} para poder jugar
+          <div className="flex-1">
+            Actualiza MCModPackManager a la versión {updateStatus.minimumAppVersion} para poder jugar
+          </div>
+          {appStatus.state === 'idle' || appStatus.state === 'update-available' ? (
+            <button
+              onClick={downloadAppUpdate}
+              className="px-3 py-1 bg-danger text-white rounded-md text-xs font-bold hover:bg-danger/80 transition-colors"
+            >
+              Actualizar ahora
+            </button>
+          ) : appStatus.state === 'downloading' ? (
+            <span className="text-xs animate-pulse">Descargando...</span>
+          ) : appStatus.state === 'ready-to-install' ? (
+            <button
+              onClick={installAppUpdate}
+              className="px-3 py-1 bg-green-600 text-white rounded-md text-xs font-bold hover:bg-green-500 transition-colors"
+            >
+              Reiniciar para instalar
+            </button>
+          ) : null}
+        </div>
+      )}
+
+      {/* Banner app-update-optional */}
+      {appStatus.state === 'update-available' && !appUpdateRequired && (
+        <div className="flex items-center gap-3 px-6 py-3 bg-accent/10 border-b border-accent/20 text-accent text-sm">
+          <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <div className="flex-1">
+            Hay una nueva versión disponible (v{appStatus.info.version})
+          </div>
+          <button
+            onClick={downloadAppUpdate}
+            className="text-xs underline underline-offset-2 hover:no-underline"
+          >
+            Descargar
+          </button>
         </div>
       )}
 

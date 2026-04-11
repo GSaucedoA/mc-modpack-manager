@@ -80,26 +80,34 @@ declare global {
       }
       launcher: {
         detect: () => Promise<Array<{ id: string; displayName: string; installPath: string }>>
-        listProfiles: (params: { launcherId: string }) => Promise<Array<{
+        listProfiles: (params: { launcherId: string; customPath?: string }) => Promise<Array<{
           id: string; name: string; instancePath: string; gameVersion: string; loaderVersion: string
         }>>
         createOrUpdateProfile: (params: {
           launcherId: string
+          customPath?: string
           profile: { id: string; name: string; instancePath: string; gameVersion: string; loaderVersion: string }
         }) => Promise<void>
-        launch: (params: { launcherId: string; profileId: string }) => Promise<void>
+        launch: (params: { launcherId: string; profileId: string; customPath?: string }) => Promise<void>
       }
       system: {
         selectFolder: () => Promise<string | null>
+        getAppVersion: () => Promise<string>
+      }
+      appUpdate: {
+        check: () => Promise<{ version: string; releaseDate: string; releaseNotes?: string } | null>
+        download: () => Promise<void>
+        install: () => Promise<void>
       }
       admin: {
         publishRelease: (params: { 
           owner: string; 
           repo: string; 
-          manifest: ManifestVersion;
           tag: string;
           name: string;
           body: string;
+          manifest: ManifestVersion;
+          curseForgeApiKey?: string;
         }) => Promise<void>
         generateServerMods: (params: { manifest: ManifestVersion; curseForgeApiKey?: string }) => Promise<string>
         syncToServer: (params: { 

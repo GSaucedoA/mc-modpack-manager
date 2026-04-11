@@ -1,8 +1,6 @@
 import { useCallback, useEffect } from 'react'
 import { useModpackStore } from '../store'
 
-const APP_VERSION = '0.1.0'
-
 export function useModpackUpdate() {
   const modpack = useModpackStore(s => s.currentModpack)
   const setUpdateStatus = useModpackStore(s => s.setUpdateStatus)
@@ -14,11 +12,12 @@ export function useModpackUpdate() {
     setUpdateStatus({ state: 'checking' })
 
     try {
+      const appVersion = await window.api.system.getAppVersion()
       const result = await window.api.modpack.checkForUpdate({
         owner: modpack.repoOwner,
         repo: modpack.repoName,
         currentPackVersion: modpack.currentPackVersion,
-        appVersion: APP_VERSION,
+        appVersion,
       })
 
       if ('appUpdateRequired' in result && result.appUpdateRequired) {

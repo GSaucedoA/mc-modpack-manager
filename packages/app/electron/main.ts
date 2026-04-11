@@ -9,6 +9,7 @@ import { registerUpdateSystemIpcHandlers } from './ipc/update-system.ipc'
 import { registerLauncherIpcHandlers } from './ipc/launcher.ipc'
 import { registerSystemIpcHandlers } from './ipc/system.ipc'
 import { registerAdminIpcHandlers } from './ipc/admin.ipc'
+import { registerAppUpdateIpcHandlers } from './ipc/app-update.ipc'
 
 // Instancias compartidas de los adaptadores para toda la vida de la app
 const githubAdapter = new GitHubAdapter()
@@ -22,6 +23,7 @@ function registerIpcHandlers(): void {
   registerLauncherIpcHandlers()
   registerSystemIpcHandlers()
   registerAdminIpcHandlers(githubAdapter, fileSystemAdapter)
+  registerAppUpdateIpcHandlers()
 }
 
 function createWindow(): void {
