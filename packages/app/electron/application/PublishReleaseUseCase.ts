@@ -1,8 +1,9 @@
-import { writeFile, rm } from 'fs/promises'
+import { writeFile, rm, mkdir } from 'fs/promises'
 import { join } from 'path'
 import { tmpdir } from 'os'
-import type { ManifestVersion } from '@mc-modpack-manager/shared'
+import type { ManifestVersion, ManifestMod } from '@mc-modpack-manager/shared'
 import type { GitHubAdapter } from '../infrastructure/GitHubAdapter'
+import type { FileSystemAdapter } from '../infrastructure/FileSystemAdapter'
 
 export interface PublishReleaseParams {
   owner: string
@@ -11,41 +12,68 @@ export interface PublishReleaseParams {
   tag: string
   name: string
   body: string
+  curseForgeApiKey?: string
+}
+
+export interface ModUrlResolverPort {
+  getDownloadUrl(mod: ManifestMod): Promise<string>
 }
 
 export class PublishReleaseUseCase {
-  constructor(private readonly github: GitHubAdapter) {}
+  constructor(
+    private readonly github: GitHubAdapter,
+    private readonly fs: FileSystemAdapter,
+    private readonly resolver: ModUrlResolverPort,
+  ) {}
 
   async execute(params: PublishReleaseParams): Promise<void> {
     const { owner, repo, manifest, tag, name, body } = params
 
-    // 1. Guardar manifest temporalmente
-    const tempDir = join(tmpdir(), `mc-modpack-${Date.now()}`)
+    const tempDir = join(tmpdir(), `mc-modpack-publish-${Date.now()}`)
     const manifestPath = join(tempDir, 'manifest.json')
     
     try {
-      // Crear carpeta temporal (fs/promises rm/mkdir)
-      const fs = await import('fs/promises')
-      await fs.mkdir(tempDir, { recursive: true })
-      
-      await writeFile(manifestPath, JSON.stringify(manifest, null, 2), 'utf-8')
+      await mkdir(tempDir, { recursive: true })
 
-      // 2. Crear release en GitHub
+      // 1. Asegurar SHA256 reales para todos los mods
+      const updatedMods: ManifestMod[] = []
+      for (const mod of manifest.mods) {
+        // Si es Modrinth o si sospechamos que el SHA256 es en realidad un SHA1 (longitud 40)
+        // CurseForge a veces da SHA1 si no hay SHA256 disponible
+        if (mod.source === 'modrinth' || mod.sha256.length === 40) {
+          const downloadUrl = await this.resolver.getDownloadUrl(mod)
+          const tempFile = join(tempDir, mod.filename)
+          
+          await this.fs.downloadFile(downloadUrl, tempFile)
+          const realSha256 = await this.fs.sha256(tempFile)
+          
+          updatedMods.push({ ...mod, sha256: realSha256 })
+          // Limpiar el mod descargado para no ocupar espacio innecesario
+          await rm(tempFile, { force: true })
+        } else {
+          updatedMods.push(mod)
+        }
+      }
+
+      const finalManifest: ManifestVersion = {
+        ...manifest,
+        mods: updatedMods,
+      }
+
+      // 2. Guardar manifest final
+      await writeFile(manifestPath, JSON.stringify(finalManifest, null, 2), 'utf-8')
+
+      // 3. Crear release en GitHub
       const release = await this.github.createRelease(owner, repo, tag, name, body)
 
-      // 3. Subir el manifest como asset
-      const manifestData = await fs.readFile(manifestPath)
+      // 4. Subir el manifest como asset
+      const manifestData = await import('fs/promises').then(fs => fs.readFile(manifestPath))
       await this.github.uploadAsset(owner, repo, release.id, 'manifest.json', manifestData)
 
     } catch (error) {
       throw new Error(`Error al publicar release: ${error instanceof Error ? error.message : 'Unknown error'}`)
     } finally {
-      // Limpiar temporal
-      try {
-        await rm(tempDir, { recursive: true, force: true })
-      } catch {
-        // Ignorar error al limpiar
-      }
+      await rm(tempDir, { recursive: true, force: true })
     }
   }
 }

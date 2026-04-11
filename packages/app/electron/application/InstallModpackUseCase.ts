@@ -1,6 +1,7 @@
 import { join } from 'path'
 import type { ManifestVersion, ManifestMod } from '@mc-modpack-manager/shared'
 import type { FileSystemAdapter } from '../infrastructure/FileSystemAdapter'
+import type { ModUrlResolverPort } from './ModUrlResolver'
 
 export interface InstallModpackParams {
   manifest: ManifestVersion
@@ -18,15 +19,6 @@ export interface InstallModpackResult {
   installed: string[]
   removed: string[]
   skipped: string[]
-}
-
-/**
- * Puerto para resolver la URL de descarga de un mod.
- * Para mods 'local' usa directamente downloadUrl del manifest.
- * Para modrinth/curseforge resuelve desde la API de cada fuente.
- */
-export interface ModUrlResolverPort {
-  getDownloadUrl(mod: ManifestMod): Promise<string>
 }
 
 /**

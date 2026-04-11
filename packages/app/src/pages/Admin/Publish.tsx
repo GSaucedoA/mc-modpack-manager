@@ -5,11 +5,13 @@ import Button from '../../shared/components/Button'
 
 export default function Publish() {
   const { draftManifest, isPublishing, setPublishing } = useAdminStore()
-  const { currentModpack } = useModpackStore()
+  const { currentModpack, curseForgeApiKey, serverSyncSettings } = useModpackStore()
 
   const [tag, setTag] = useState('')
   const [name, setName] = useState('')
   const [body, setBody] = useState('')
+  const [syncServer, setSyncServer] = useState(false)
+  const [publishStatus, setPublishStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
 
@@ -18,19 +20,46 @@ export default function Publish() {
     
     setError(null)
     setPublishing(true)
+    setPublishStatus('Preparando manifest y calculando hashes...')
 
     try {
+      // 1. Publicar Release en GitHub (esto ahora calcula SHA256 reales en el main process)
       await window.api.admin.publishRelease({
+        owner: currentModpack.repoOwner,
+        repo: currentModpack.repoName,
+        tag: tag,
+        name: name,
+        body: body,
         manifest: {
           ...draftManifest,
-          packVersion: tag, // Usar el tag como packVersion del manifest
-        }
+          packVersion: tag,
+        },
+        curseForgeApiKey: curseForgeApiKey ?? undefined
       })
+
+      // 2. Opcional: Generar y Sincronizar Mods de Servidor
+      if (syncServer && serverSyncSettings) {
+        setPublishStatus('Generando ZIP de mods para el servidor...')
+        const zipPath = await window.api.admin.generateServerMods({
+          manifest: { ...draftManifest, packVersion: tag },
+          curseForgeApiKey: curseForgeApiKey ?? undefined
+        })
+
+        setPublishStatus('Subiendo a Pelican y reiniciando servidor...')
+        await window.api.admin.syncToServer({
+          zipPath,
+          serverUrl: serverSyncSettings.baseUrl,
+          apiKey: serverSyncSettings.apiKey,
+          serverId: serverSyncSettings.serverId
+        })
+      }
+
       setSuccess(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al publicar')
     } finally {
       setPublishing(false)
+      setPublishStatus(null)
     }
   }
 
@@ -89,7 +118,39 @@ export default function Publish() {
             className="w-full px-3 py-2.5 rounded-lg bg-surface border border-border text-white placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all resize-none"
           />
         </div>
+
+        {serverSyncSettings && (
+          <div className="pt-2">
+            <label className="flex items-center gap-3 cursor-pointer group">
+              <div 
+                onClick={() => setSyncServer(!syncServer)}
+                className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${
+                  syncServer ? 'bg-accent border-accent' : 'border-border bg-surface group-hover:border-accent/50'
+                }`}
+              >
+                {syncServer && (
+                  <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                  </svg>
+                )}
+              </div>
+              <span className="text-sm text-muted group-hover:text-white transition-colors">
+                Sincronizar con servidor Pelican ({serverSyncSettings.serverId})
+              </span>
+            </label>
+          </div>
+        )}
       </div>
+
+      {publishStatus && (
+        <div className="flex items-center gap-3 text-sm text-accent animate-pulse">
+          <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth={4} />
+            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+          </svg>
+          {publishStatus}
+        </div>
+      )}
 
       {error && (
         <div className="p-3 rounded-lg bg-red-400/10 border border-red-400/20 text-red-400 text-xs">
