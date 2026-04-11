@@ -73,12 +73,34 @@ export default function Home() {
   const { updateStatus, checkForUpdate } = useModpackUpdate()
   const { selectedLauncherId, launching, launch } = useLauncher()
   const { status: appStatus, downloadAppUpdate, installAppUpdate, checkForAppUpdate } = useAppUpdateStore()
+  const [javaInfo, setJavaInfo] = useState<{ version: number | null; valid: boolean } | null>(null)
 
   useEffect(() => {
     checkForAppUpdate()
+    window.api.system.detectJava().then(setJavaInfo)
   }, [])
 
   const isOffline = updateStatus.state === 'offline'
+  // ... rest of the code until javaStatus ...
+  const javaWarning = (() => {
+    if (!javaInfo) return null
+    if (!javaInfo.valid) return 'No se detectó Java en el sistema. Asegúrate de instalar Java 17 o 21.'
+    
+    // Si tenemos el manifiesto, podemos ser más precisos
+    const gameVersion = updateStatus.state === 'update-available' || updateStatus.state === 'up-to-date' 
+      ? (updateStatus.state === 'update-available' ? updateStatus.manifest.gameVersion : null)
+      : null
+
+    if (gameVersion) {
+      const isNewer = gameVersion.split('.').map(Number)[1] >= 20 && (gameVersion.split('.').map(Number)[2] || 0) >= 5
+      if (isNewer && javaInfo.version! < 21) return `Este modpack requiere Java 21. Tienes Java ${javaInfo.version}.`
+      if (!isNewer && javaInfo.version! < 17) return `Este modpack requiere Java 17. Tienes Java ${javaInfo.version}.`
+    } else {
+      // Fallback genérico para NeoForge
+      if (javaInfo.version! < 17) return `Se recomienda Java 17 o superior para modpacks modernos. Tienes Java ${javaInfo.version}.`
+    }
+    return null
+  })()
   const isChecking = updateStatus.state === 'checking'
   const hasUpdate = updateStatus.state === 'update-available'
   const isUpToDate = updateStatus.state === 'up-to-date'
@@ -170,6 +192,24 @@ export default function Home() {
           >
             Descargar
           </button>
+        </div>
+      )}
+
+      {/* Banner Java Warning */}
+      {javaWarning && (
+        <div className="flex items-center gap-3 px-6 py-3 bg-warning/10 border-b border-warning/20 text-warning text-sm">
+          <svg className="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+          </svg>
+          <div className="flex-1 font-medium">{javaWarning}</div>
+          <a 
+            href="https://adoptium.net/" 
+            target="_blank" 
+            rel="noreferrer"
+            className="text-xs underline hover:no-underline"
+          >
+            Descargar Java
+          </a>
         </div>
       )}
 
