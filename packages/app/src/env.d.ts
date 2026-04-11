@@ -84,6 +84,9 @@ declare global {
         }) => Promise<void>
         launch: (params: { launcherId: string; profileId: string }) => Promise<void>
       }
+      system: {
+        selectFolder: () => Promise<string | null>
+      }
     }
   }
 }

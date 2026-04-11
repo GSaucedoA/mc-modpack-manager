@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useI18n } from '../shared/i18n'
 import { useModpackStore } from '../features/modpack/store'
 import Button from '../shared/components/Button'
@@ -328,7 +328,16 @@ function StepInstance({
             placeholder={t('onboarding.instancePathPlaceholder')}
             className="flex-1 px-3 py-2.5 rounded-lg bg-surface border border-border text-white placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
           />
-          <Button variant="secondary" size="md">{t('onboarding.browse')}</Button>
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={async () => {
+              const path = await window.api.system.selectFolder()
+              if (path) onPathChange(path)
+            }}
+          >
+            {t('onboarding.browse')}
+          </Button>
         </div>
       </div>
       <Button variant="primary" size="lg" onClick={onNext} disabled={!instancePath} className="w-full">
@@ -340,9 +349,9 @@ function StepInstance({
 
 // ─── Paso 4: Seleccionar launcher ────────────────────────────────────────────
 
-const MOCK_LAUNCHERS = [
-  { id: 'official', name: 'Launcher Oficial de Minecraft', detected: true, path: 'C:\\Program Files (x86)\\Minecraft Launcher' },
-  { id: 'sklauncher', name: 'SKLauncher', detected: false, path: null },
+const SUPPORTED_LAUNCHERS = [
+  { id: 'official', name: 'Launcher Oficial de Minecraft' },
+  { id: 'sklauncher', name: 'SKLauncher' },
 ]
 
 function StepLauncher({
@@ -355,6 +364,13 @@ function StepLauncher({
   onNext: () => void
 }) {
   const { t } = useI18n()
+  const [detected, setDetected] = useState<Array<{ id: string; installPath: string }>>([])
+
+  useEffect(() => {
+    window.api.launcher.detect().then(res => {
+      setDetected(res.map(d => ({ id: d.id, installPath: d.installPath })))
+    })
+  }, [])
 
   return (
     <div className="space-y-6">
@@ -363,36 +379,41 @@ function StepLauncher({
         <p className="text-muted text-sm mt-1">{t('onboarding.selectLauncherDesc')}</p>
       </div>
       <div className="space-y-3">
-        {MOCK_LAUNCHERS.map(launcher => (
-          <button
-            key={launcher.id}
-            onClick={() => onSelect(launcher.id)}
-            className={`w-full text-left p-4 rounded-xl border transition-all duration-150 ${
-              selected === launcher.id
-                ? 'border-accent bg-accent/5'
-                : 'border-border bg-surface hover:border-accent/40'
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${selected === launcher.id ? 'border-accent' : 'border-muted'}`}>
-                {selected === launcher.id && <div className="w-2 h-2 rounded-full bg-accent" />}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-white text-sm">{launcher.name}</span>
-                  {launcher.detected && (
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-accent/10 text-accent border border-accent/20">
-                      detectado
-                    </span>
+        {SUPPORTED_LAUNCHERS.map(launcher => {
+          const detection = detected.find(d => d.id === launcher.id)
+          const isDetected = !!detection
+
+          return (
+            <button
+              key={launcher.id}
+              onClick={() => onSelect(launcher.id)}
+              className={`w-full text-left p-4 rounded-xl border transition-all duration-150 ${
+                selected === launcher.id
+                  ? 'border-accent bg-accent/5'
+                  : 'border-border bg-surface hover:border-accent/40'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${selected === launcher.id ? 'border-accent' : 'border-muted'}`}>
+                  {selected === launcher.id && <div className="w-2 h-2 rounded-full bg-accent" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-white text-sm">{launcher.name}</span>
+                    {isDetected && (
+                      <span className="text-xs px-1.5 py-0.5 rounded bg-accent/10 text-accent border border-accent/20">
+                        detectado
+                      </span>
+                    )}
+                  </div>
+                  {detection?.installPath && (
+                    <div className="text-xs text-muted mt-0.5 truncate">{detection.installPath}</div>
                   )}
                 </div>
-                {launcher.path && (
-                  <div className="text-xs text-muted mt-0.5 truncate">{launcher.path}</div>
-                )}
               </div>
-            </div>
-          </button>
-        ))}
+            </button>
+          )
+        })}
       </div>
       <Button variant="primary" size="lg" onClick={onNext} disabled={!selected} className="w-full">
         {t('onboarding.next')}
@@ -448,7 +469,7 @@ export default function Onboarding() {
   const goNext = () => setStep(s => s + 1)
   const goBack = () => setStep(s => s - 1)
 
-  const handleFinish = () => {
+  const handleFinish = async () => {
     // Construir un Modpack mínimo con los datos recogidos durante el onboarding
     const repoUrl = state.mode === 'join' ? state.repoUrl : `https://github.com/local/${state.repoName}`
     const urlParts = repoUrl.replace('https://github.com/', '').split('/')
@@ -462,6 +483,26 @@ export default function Onboarding() {
       // exactOptionalPropertyTypes: solo asignar si hay valor
       ...(state.selectedLauncher ? { launcherId: state.selectedLauncher } : {}),
     }
+
+    // Crear perfil en el launcher si se seleccionó uno
+    if (state.selectedLauncher) {
+      try {
+        await window.api.launcher.createOrUpdateProfile({
+          launcherId: state.selectedLauncher,
+          profile: {
+            id: modpack.id,
+            name: modpack.name,
+            instancePath: modpack.instancePath,
+            gameVersion: '1.20.1', // Placeholder hasta que se obtenga el manifiesto
+            loaderVersion: '', // Placeholder hasta que se obtenga el manifiesto
+          },
+        })
+      } catch (error) {
+        console.error('Error al crear el perfil del launcher:', error)
+        // No bloqueamos el onboarding por esto, el usuario puede intentar de nuevo después
+      }
+    }
+
     completeOnboarding(modpack)
   }
 

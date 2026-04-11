@@ -25,6 +25,9 @@ export const IPC = {
     CREATE_OR_UPDATE_PROFILE: 'launcher:create-or-update-profile',
     LAUNCH: 'launcher:launch',
   },
+  SYSTEM: {
+    SELECT_FOLDER: 'system:select-folder',
+  },
 } as const
 
 // ─── Request / Response types ─────────────────────────────────────────────────
@@ -184,5 +187,8 @@ export interface ElectronApi {
     listProfiles: (params: ListProfilesParams) => Promise<LauncherProfileInfo[]>
     createOrUpdateProfile: (params: CreateOrUpdateProfileParams) => Promise<void>
     launch: (params: LaunchParams) => Promise<void>
+  }
+  system: {
+    selectFolder: () => Promise<string | null>
   }
 }

@@ -52,6 +52,10 @@ const api: ElectronApi = {
     launch: (params: LaunchParams) =>
       ipcRenderer.invoke(IPC.LAUNCHER.LAUNCH, params),
   },
+  system: {
+    selectFolder: () =>
+      ipcRenderer.invoke(IPC.SYSTEM.SELECT_FOLDER),
+  },
 }
 
 contextBridge.exposeInMainWorld('api', api)
