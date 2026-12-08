@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useI18n } from '../shared/i18n'
 import { useModpackStore } from '../features/modpack/store'
 import { useModpackUpdate } from '../features/modpack/hooks/useModpackUpdate'
 import { useLauncher } from '../features/launcher/hooks/useLauncher'
@@ -19,14 +18,13 @@ import ModpackSettings from './ModpackSettings'
 type TabId = 'mods' | 'publish' | 'server' | 'settings'
 
 export default function Home() {
-  const { t } = useI18n()
   const { currentModpack, githubPat } = useModpackStore()
-  const { updateStatus, checkForUpdate } = useModpackUpdate()
+  const { updateStatus } = useModpackUpdate()
   const { launching: externalLaunching, launch: launchExternal } = useLauncher()
   const game = useGame(currentModpack?.instancePath)
   const javaMode = useGameStore(s => s.settings.javaMode)
   const packInstall = usePackInstall()
-  const { status: appStatus, downloadAppUpdate, installAppUpdate, checkForAppUpdate } = useAppUpdateStore()
+  const { checkForAppUpdate } = useAppUpdateStore()
   
   const [activeTab, setActiveTab] = useState<TabId>('mods')
   const [javaInfo, setJavaInfo] = useState<{ version: number | null; valid: boolean } | null>(null)

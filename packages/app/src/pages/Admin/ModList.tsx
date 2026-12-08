@@ -5,7 +5,7 @@ import { useModpackStore } from '../../features/modpack/store'
 import Button from '../../shared/components/Button'
 import GameVersionPicker from '../../features/versions/components/GameVersionPicker'
 import type { GameTargetValue } from '../../features/versions/types'
-import type { ModVersion } from '@mc-modpack-manager/shared'
+import type { ManifestMod, ModVersion } from '@mc-modpack-manager/shared'
 
 export default function ModList() {
   const navigate = useNavigate()
@@ -68,7 +68,7 @@ export default function ModList() {
       }).length
 
       alert(count > 0 ? `Se han encontrado ${count} actualizaciones disponibles.` : 'Todos los mods están al día.')
-    } catch (error) {
+    } catch {
       alert('Error al buscar actualizaciones en CurseForge.')
     } finally {
       setIsCheckingCheckingUpdates(false)
@@ -224,7 +224,7 @@ export default function ModList() {
                   <td className="px-4 py-3">
                     <select
                       value={mod.side}
-                      onChange={(e) => updateMod(mod.versionId, { side: e.target.value as any })}
+                      onChange={(e) => updateMod(mod.versionId, { side: e.target.value as ManifestMod['side'] })}
                       className="bg-surface-2 text-[10px] font-black text-muted border border-border rounded px-2 py-1 uppercase"
                     >
                       <option value="both">Both</option>

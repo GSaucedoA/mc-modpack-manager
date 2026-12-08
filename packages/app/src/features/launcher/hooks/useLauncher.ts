@@ -15,7 +15,7 @@ export function useLauncher() {
     return detected
   }
 
-  const setupProfile = async (modpack: import('@mc-modpack-manager/shared').Modpack, manifest: import('@mc-modpack-manager/shared').ManifestVersion) => {
+  const setupProfile = async (modpack: Modpack, manifest: ManifestVersion) => {
     if (!modpack.launcherId) throw new Error('No hay launcher seleccionado')
 
     const profileId = `mcmm-${modpack.id}`

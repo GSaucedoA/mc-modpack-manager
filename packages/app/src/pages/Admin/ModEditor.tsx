@@ -63,7 +63,7 @@ export default function ModEditor() {
 
       addMod(manifestMod)
       navigate('/admin/mods')
-    } catch (err) {
+    } catch {
       setError('No se pudo encontrar una versión compatible para este mod.')
     }
   }
@@ -73,7 +73,7 @@ export default function ModEditor() {
       const filePath = await window.api.system.selectFile([{ name: 'Minecraft Mod', extensions: ['jar'] }])
       if (!filePath || !draftManifest) return
 
-      const filename = filePath.split(/[\\\/]/).pop() || 'mod.jar'
+      const filename = filePath.split(/[\\/]/).pop() || 'mod.jar'
       const sha256 = await window.api.system.getFileHash(filePath)
 
       const manifestMod: ManifestMod = {
@@ -88,7 +88,7 @@ export default function ModEditor() {
 
       addMod(manifestMod)
       navigate('/admin/mods')
-    } catch (err) {
+    } catch {
       setError('Error al importar el archivo local.')
     }
   }
@@ -124,7 +124,7 @@ export default function ModEditor() {
       <div className="flex gap-3">
         <select
           value={source}
-          onChange={(e) => setSource(e.target.value as any)}
+          onChange={(e) => setSource(e.target.value as 'curseforge' | 'modrinth')}
           className="px-3 py-2 rounded-lg bg-surface border border-border text-default text-sm focus:outline-none focus:ring-2 focus:ring-accent"
         >
           <option value="curseforge">CurseForge</option>

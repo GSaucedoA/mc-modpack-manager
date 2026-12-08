@@ -31,9 +31,9 @@ export class CreateModpackRepoUseCase {
           htmlUrl: repoInfo.htmlUrl,
           created: true,
         }
-      } catch (error: any) {
+      } catch (error) {
         // Si el error es que el repo ya existe, intentamos conectar
-        const isAlreadyExists = error.errors?.some((e: any) => e.message?.includes('already exists')) || error.status === 422
+        const isAlreadyExists = isRepoAlreadyExistsError(error)
         
         if (isAlreadyExists) {
           const user = await this.github.getAuthenticatedUser()
@@ -65,4 +65,15 @@ export class CreateModpackRepoUseCase {
       created: false,
     }
   }
+}
+
+interface GitHubRequestErrorShape {
+  status?: number
+  errors?: Array<{ message?: string }>
+}
+
+function isRepoAlreadyExistsError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false
+  const { status, errors } = error as GitHubRequestErrorShape
+  return status === 422 || (errors?.some(e => e.message?.includes('already exists')) ?? false)
 }

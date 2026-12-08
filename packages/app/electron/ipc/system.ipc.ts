@@ -1,10 +1,10 @@
 import { ipcMain, dialog, app, shell } from 'electron'
 import { mkdir } from 'fs/promises'
 import { IPC } from './types'
-import { LoggerService } from '../infrastructure/LoggerService'
+import type { LoggerService } from '../infrastructure/LoggerService'
 import { ExportDiagnosticsUseCase } from '../application/ExportDiagnosticsUseCase'
 import { JavaDetector } from '../infrastructure/JavaDetector'
-import { FileSystemAdapter } from '../infrastructure/FileSystemAdapter'
+import type { FileSystemAdapter } from '../infrastructure/FileSystemAdapter'
 import { CreateInstanceBackupUseCase } from '../application/CreateInstanceBackupUseCase'
 
 export function registerSystemIpcHandlers(logger: LoggerService, fs: FileSystemAdapter) {

@@ -30,7 +30,7 @@ export default function ModpackSettings() {
     try {
       const path = await window.api.system.createBackup(currentModpack.instancePath)
       setBackupPath(path)
-    } catch (error) {
+    } catch {
       alert('Error al crear el backup')
     } finally {
       setIsBackingUp(false)
@@ -44,7 +44,7 @@ export default function ModpackSettings() {
       const manifest = await window.api.modpack.scanLocalInstance(currentModpack.instancePath)
       useAdminStore.getState().setDraftManifest(manifest)
       alert('Se han detectado ' + manifest.mods.length + ' mods en la carpeta local.')
-    } catch (error) {
+    } catch {
       alert('Error al escanear la carpeta local.')
     } finally {
       setIsBackingUp(false)

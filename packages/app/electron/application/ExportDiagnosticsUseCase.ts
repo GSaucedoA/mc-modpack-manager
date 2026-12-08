@@ -1,6 +1,3 @@
-import { join } from 'path'
-import { tmpdir } from 'os'
-import { copyFile, readFile, writeFile } from 'fs/promises'
 import { existsSync } from 'fs'
 import AdmZip from 'adm-zip'
 import { app } from 'electron'

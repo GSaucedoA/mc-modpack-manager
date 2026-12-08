@@ -3,7 +3,8 @@ import { PublishReleaseUseCase } from './PublishReleaseUseCase'
 import type { GitHubAdapter } from '../infrastructure/GitHubAdapter'
 import type { FileSystemAdapter } from '../infrastructure/FileSystemAdapter'
 import type { ModUrlResolverPort } from './ModUrlResolver'
-import { writeFile, mkdir, rm } from 'fs/promises'
+import { writeFile } from 'fs/promises'
+import type { ManifestVersion } from '@mc-modpack-manager/shared'
 
 vi.mock('fs/promises')
 vi.mock('electron', () => ({ app: { getVersion: () => '0.1.0' } }))
@@ -30,7 +31,7 @@ describe('PublishReleaseUseCase', () => {
   })
 
   it('should update SHA256 if mod is from Modrinth or has SHA1 length', async () => {
-    const manifest: any = {
+    const manifest = {
       mods: [
         { filename: 'mod1.jar', source: 'modrinth', sha256: 'old-sha1-hash-40-chars-long-123456789012' },
         { filename: 'mod2.jar', source: 'curseforge', sha256: 'real-sha256-hash-that-is-64-chars-long-exactly-abcdef1234567890' }
@@ -44,7 +45,7 @@ describe('PublishReleaseUseCase', () => {
     await useCase.execute({
       owner: 'owner',
       repo: 'repo',
-      manifest,
+      manifest: manifest as unknown as ManifestVersion,
       tag: 'v1',
       name: 'Release 1',
       body: 'Body'
@@ -65,15 +66,15 @@ describe('PublishReleaseUseCase', () => {
     expect(mockGithub.uploadAsset).toHaveBeenCalled()
   })
 
-  function publishedManifest(): any {
+  function publishedManifest(): ManifestVersion {
     const call = vi.mocked(writeFile).mock.calls.at(-1)
     return JSON.parse(call?.[1] as string)
   }
 
-  const publishParams = (manifest: any) => ({ owner: 'o', repo: 'r', manifest, tag: 'v2', name: 'v2', body: '' })
+  const publishParams = (manifest: unknown) => ({ owner: 'o', repo: 'r', manifest: manifest as ManifestVersion, tag: 'v2', name: 'v2', body: '' })
 
   it('should save the CurseForge CDN link so players do not need an API key', async () => {
-    const manifest: any = {
+    const manifest = {
       mods: [{ filename: 'create.jar', source: 'curseforge', sourceId: '1', versionId: '2', sha256: 'a'.repeat(40) }],
     }
     mockResolver.getDownloadUrl = vi.fn().mockResolvedValue('https://edge.forgecdn.net/files/2/create.jar')
@@ -90,7 +91,7 @@ describe('PublishReleaseUseCase', () => {
 
   it('should keep the download page for CurseForge mods that block API downloads', async () => {
     const { ManualDownloadRequiredError } = await import('./ModUrlResolver')
-    const manifest: any = {
+    const manifest = {
       mods: [{ filename: 'optifine.jar', source: 'curseforge', sourceId: '1', versionId: '2', sha256: 'a'.repeat(40) }],
     }
     mockResolver.getDownloadUrl = vi.fn().mockRejectedValue(
@@ -101,13 +102,13 @@ describe('PublishReleaseUseCase', () => {
     await useCase.execute(publishParams(manifest))
 
     const mod = publishedManifest().mods[0]
-    expect(mod.manualDownloadPage).toBe('https://www.curseforge.com/x/files/2')
-    expect(mod.downloadUrl).toBeUndefined()
+    expect(mod?.manualDownloadPage).toBe('https://www.curseforge.com/x/files/2')
+    expect(mod?.downloadUrl).toBeUndefined()
     expect(mockFs.downloadFile).not.toHaveBeenCalled()
   })
 
   it('should not download again a CurseForge mod already pinned in a previous release', async () => {
-    const manifest: any = {
+    const manifest = {
       mods: [{ filename: 'create.jar', source: 'curseforge', sourceId: '1', versionId: '2', sha256: 'b'.repeat(64), downloadUrl: 'https://edge.forgecdn.net/files/2/create.jar' }],
     }
     mockGithub.createRelease = vi.fn().mockResolvedValue({ id: 1 })

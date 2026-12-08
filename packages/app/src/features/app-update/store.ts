@@ -41,13 +41,15 @@ export const useAppUpdateStore = create<AppUpdateStore>((set) => ({
   },
 
   downloadAppUpdate: async () => {
+    const previous = useAppUpdateStore.getState().status
+    if (previous.state !== 'update-available') return
     set({ status: { state: 'downloading', progress: 0 } })
     try {
       await window.api.appUpdate.download()
       // La descarga real es asíncrona vía eventos en el main process,
       // pero para simplificar asumimos que termina cuando resuelve la promesa.
       // En una implementación real, usaríamos IPC para el progreso.
-      set({ status: { state: 'ready-to-install', info: (useAppUpdateStore.getState().status as any).info } })
+      set({ status: { state: 'ready-to-install', info: previous.info } })
     } catch (error) {
       set({ status: { state: 'error', message: error instanceof Error ? error.message : 'Error al descargar' } })
     }

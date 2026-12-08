@@ -17,20 +17,20 @@ export class LoggerService {
     this.logPath = join(logsDir, 'app.log')
   }
 
-  info(message: string, context?: any): void {
+  info(message: string, context?: unknown): void {
     this.log('INFO', message, context)
   }
 
-  warn(message: string, context?: any): void {
+  warn(message: string, context?: unknown): void {
     this.log('WARN', message, context)
   }
 
-  error(message: string, error?: any): void {
+  error(message: string, error?: unknown): void {
     const errorMsg = error instanceof Error ? error.stack || error.message : JSON.stringify(error)
     this.log('ERROR', message, errorMsg)
   }
 
-  private log(level: string, message: string, context?: any): void {
+  private log(level: string, message: string, context?: unknown): void {
     const timestamp = new Date().toISOString()
     const contextStr = context ? ` | Context: ${typeof context === 'object' ? JSON.stringify(context) : context}` : ''
     const line = `[${timestamp}] [${level}] ${message}${contextStr}\n`

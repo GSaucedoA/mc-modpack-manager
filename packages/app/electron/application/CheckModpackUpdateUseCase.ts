@@ -49,7 +49,7 @@ export class CheckModpackUpdateUseCase {
       }
 
       return { updateAvailable: true, latestVersion, manifest }
-    } catch (error) {
+    } catch {
       // Si no hay releases o el repo es nuevo, no hay actualización disponible
       return { updateAvailable: false, latestVersion: currentPackVersion }
     }

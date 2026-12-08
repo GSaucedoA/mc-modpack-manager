@@ -1,8 +1,6 @@
 import { createContext, useContext, type ReactNode, createElement } from 'react'
 import esLocale from './locales/es'
 
-type Locale = typeof esLocale
-
 function resolveKey(obj: Record<string, unknown>, key: string, params?: Record<string, string>): string {
   const parts = key.split('.')
   let current: unknown = obj

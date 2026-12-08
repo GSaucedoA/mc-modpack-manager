@@ -153,7 +153,7 @@ export class ScanLocalInstanceUseCase {
       }
 
       // 2. Detección Forge/NeoForge (mods.toml o neoforge.mods.toml)
-      let tomlEntry = zip.getEntry('META-INF/neoforge.mods.toml') || zip.getEntry('META-INF/mods.toml')
+      const tomlEntry = zip.getEntry('META-INF/neoforge.mods.toml') || zip.getEntry('META-INF/mods.toml')
       if (tomlEntry) {
         const content = tomlEntry.getData().toString('utf-8')
         // El formato TOML es complejo para regex simple, pero buscamos patrones comunes

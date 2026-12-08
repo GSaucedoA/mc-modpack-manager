@@ -1,4 +1,5 @@
-import { createServer, IncomingMessage, ServerResponse } from 'http'
+import { createServer } from 'http'
+import type { IncomingMessage, ServerResponse } from 'http'
 import { shell } from 'electron'
 import axios from 'axios'
 

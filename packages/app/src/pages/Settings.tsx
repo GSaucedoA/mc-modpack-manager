@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import { useI18n } from '../shared/i18n'
 import { useModpackStore } from '../features/modpack/store'
 import Button from '../shared/components/Button'
 import GameSettingsSection from '../features/game/components/GameSettingsSection'
@@ -28,7 +27,6 @@ function SettingRow({ label, description, children }: { label: string; descripti
 type AuthState = 'idle' | 'logging-in' | 'connected' | 'error'
 
 export default function Settings() {
-  const { t } = useI18n()
   const setGithubPat = useModpackStore(s => s.setGithubPat)
   const storedPat = useModpackStore(s => s.githubPat)
   const setCurseForgeApiKey = useModpackStore(s => s.setCurseForgeApiKey)

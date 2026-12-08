@@ -1,4 +1,4 @@
-import { join, basename } from 'path'
+import { join } from 'path'
 import { mkdir } from 'fs/promises'
 import { existsSync, readdirSync } from 'fs'
 import AdmZip from 'adm-zip'

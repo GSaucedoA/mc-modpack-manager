@@ -137,13 +137,13 @@ export class GitHubAdapter {
     }
   }
 
-  async listReleases(owner: string, repo: string): Promise<any[]> {
+  async listReleases(owner: string, repo: string) {
     const client = this.makeClient()
     const { data } = await client.repos.listReleases({ owner, repo })
     return data
   }
 
-  async createRelease(owner: string, repo: string, tag: string, name: string, body: string): Promise<any> {
+  async createRelease(owner: string, repo: string, tag: string, name: string, body: string) {
     const client = this.makeClient()
     const { data } = await client.repos.createRelease({
       owner,
@@ -157,7 +157,7 @@ export class GitHubAdapter {
     return data
   }
 
-  async uploadAsset(owner: string, repo: string, releaseId: number, assetName: string, assetData: Buffer): Promise<any> {
+  async uploadAsset(owner: string, repo: string, releaseId: number, assetName: string, assetData: Buffer) {
     const client = this.makeClient()
     const { data } = await client.repos.uploadReleaseAsset({
       owner,

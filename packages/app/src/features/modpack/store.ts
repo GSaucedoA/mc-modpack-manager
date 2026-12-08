@@ -42,7 +42,7 @@ interface ModpackStore {
 
 export const useModpackStore = create<ModpackStore>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       modpacks: [],
       activeModpackId: null,
       currentModpack: null,

@@ -56,7 +56,6 @@ function WizardShell({
   const theme = useModpackStore(s => s.theme)
   const setTheme = useModpackStore(s => s.setTheme)
   const modpacks = useModpackStore(s => s.modpacks)
-  const completeOnboarding = useModpackStore(s => s.completeOnboarding)
 
   const canCancel = modpacks.length > 0
 
@@ -228,7 +227,6 @@ function StepImportSource({
   onNext: () => void
   onPathChange: (path: string) => void
 }) {
-  const { t } = useI18n()
   const { setDraftManifest } = useAdminStore()
   const [path, setPath] = useState('')
   const [isScanning, setIsScanning] = useState(false)
@@ -256,7 +254,7 @@ function StepImportSource({
       setDraftManifest(manifest)
       onPathChange(path)
       onNext()
-    } catch (err) {
+    } catch {
       setError('No se pudo analizar la carpeta. Asegúrate de que sea una instancia válida de Minecraft.')
     } finally {
       setIsScanning(false)
@@ -744,7 +742,7 @@ export default function Onboarding() {
       }
 
       // 2. Construir el objeto Modpack final
-      const modpack: import('@mc-modpack-manager/shared').Modpack = {
+      const modpack: Modpack = {
         id: crypto.randomUUID(),
         name: finalRepo,
         repoOwner: finalOwner,

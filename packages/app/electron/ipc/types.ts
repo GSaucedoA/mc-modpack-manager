@@ -303,9 +303,9 @@ export interface ElectronApi {
     login: () => Promise<string>
     validatePat: (pat: string) => Promise<ValidatePatResult>
     getUser: (pat: string) => Promise<GetUserResult>
-    listReleases: (params: { owner: string; repo: string }) => Promise<any[]>
-    createRelease: (params: { owner: string; repo: string; tag: string; name: string; body: string }) => Promise<any>
-    uploadAsset: (params: { owner: string; repo: string; releaseId: number; name: string; path: string }) => Promise<any>
+    listReleases: (params: { owner: string; repo: string }) => Promise<unknown[]>
+    createRelease: (params: { owner: string; repo: string; tag: string; name: string; body: string }) => Promise<unknown>
+    uploadAsset: (params: { owner: string; repo: string; releaseId: number; name: string; path: string }) => Promise<unknown>
   }
   modpack: {
     checkForUpdate: (params: CheckUpdateParams) => Promise<CheckUpdateResult>

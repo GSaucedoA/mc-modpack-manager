@@ -18,7 +18,7 @@ export class JavaDetector {
       // 'java -version' escribe en stderr por razones históricas
       const { stderr } = await execAsync('java -version')
       return this.parseVersionString(stderr)
-    } catch (error) {
+    } catch {
       return { version: null, fullVersion: null, valid: false }
     }
   }

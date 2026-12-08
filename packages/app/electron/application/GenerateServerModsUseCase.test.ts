@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { GenerateServerModsUseCase } from './GenerateServerModsUseCase'
 import type { FileSystemAdapter } from '../infrastructure/FileSystemAdapter'
 import type { ModUrlResolverPort } from './ModUrlResolver'
+import type { ManifestVersion } from '@mc-modpack-manager/shared'
 
 const mockZipInstance = {
   addLocalFolder: vi.fn(),
@@ -33,7 +34,7 @@ describe('GenerateServerModsUseCase', () => {
   })
 
   it('should only include server or both mods in ZIP', async () => {
-    const manifest: any = {
+    const manifest = {
       packVersion: '1.0.0',
       mods: [
         { filename: 'client.jar', side: 'client' },
@@ -44,7 +45,7 @@ describe('GenerateServerModsUseCase', () => {
 
     mockResolver.getDownloadUrl = vi.fn().mockResolvedValue('http://test.url')
     
-    await useCase.execute(manifest)
+    await useCase.execute(manifest as unknown as ManifestVersion)
 
     // Solo se deben bajar 2 mods (server y both)
     expect(mockFs.downloadFile).toHaveBeenCalledTimes(2)
