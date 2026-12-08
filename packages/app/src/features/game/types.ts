@@ -7,6 +7,7 @@ export type LaunchGameErrorCode =
   | 'pack-not-installed'
   | 'loader-unsupported'
   | 'account-required'
+  | 'account-error'
   | 'already-running'
   | 'java-unavailable'
   | 'unknown'

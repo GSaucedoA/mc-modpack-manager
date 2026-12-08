@@ -3,6 +3,7 @@
 import type { ManifestVersion, ModSearchResult, ModVersion } from '@mc-modpack-manager/shared'
 import type { GameApi } from './features/game/types'
 import type { VersionsApi } from './features/versions/types'
+import type { AccountApi } from './features/account/types'
 
 declare global {
   interface Window {
@@ -110,6 +111,7 @@ declare global {
         openFolder: (folderPath: string) => Promise<void>
       }
       versions: VersionsApi
+      account: AccountApi
       game: GameApi
       appUpdate: {
         check: () => Promise<{ version: string; releaseDate: string; releaseNotes?: string } | null>

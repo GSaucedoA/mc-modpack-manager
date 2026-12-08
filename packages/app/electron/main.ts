@@ -2,6 +2,8 @@ import * as dotenv from 'dotenv'
 import { join } from 'path'
 
 // Cargar variables de entorno lo antes posible
+// .env.local (claves de desarrollo, nunca se sube) tiene prioridad sobre .env
+dotenv.config({ path: join(__dirname, '../../.env.local') })
 dotenv.config({ path: join(__dirname, '../../.env') })
 
 import { app, BrowserWindow, Menu } from 'electron'
@@ -18,6 +20,7 @@ import { registerAdminIpcHandlers } from './ipc/admin.ipc'
 import { registerAppUpdateIpcHandlers } from './ipc/app-update.ipc'
 import { registerGameIpcHandlers } from './ipc/game.ipc'
 import { registerVersionsIpcHandlers } from './ipc/versions.ipc'
+import { registerAccountIpcHandlers } from './ipc/account.ipc'
 
 // Instancias compartidas de los adaptadores para toda la vida de la app
 const githubAdapter = new GitHubAdapter()
@@ -35,6 +38,7 @@ function registerIpcHandlers(): void {
   registerAppUpdateIpcHandlers()
   registerGameIpcHandlers()
   registerVersionsIpcHandlers()
+  registerAccountIpcHandlers()
 }
 
 function createWindow(): void {

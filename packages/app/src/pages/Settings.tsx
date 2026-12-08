@@ -3,6 +3,7 @@ import { useI18n } from '../shared/i18n'
 import { useModpackStore } from '../features/modpack/store'
 import Button from '../shared/components/Button'
 import GameSettingsSection from '../features/game/components/GameSettingsSection'
+import AccountsSection from '../features/account/components/AccountsSection'
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -103,6 +104,11 @@ export default function Settings() {
             </div>
           </SettingRow>
         </div>
+      </div>
+
+      <div className="mb-8">
+        <SectionTitle>Cuentas de Minecraft</SectionTitle>
+        <AccountsSection />
       </div>
 
       <div className="mb-8">

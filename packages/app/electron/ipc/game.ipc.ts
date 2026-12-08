@@ -1,7 +1,10 @@
 import { app, BrowserWindow, ipcMain, type WebContents } from 'electron'
 import { join } from 'path'
-import type { AccountProvider, GameProcess } from '@mc-modpack-manager/shared'
-import { LaunchGameError, LaunchGameUseCase } from '../application/LaunchGameUseCase'
+import type { GameProcess } from '@mc-modpack-manager/shared'
+import { LaunchGameError, LaunchGameUseCase, type SessionPort } from '../application/LaunchGameUseCase'
+import { AccountError } from '../application/ManageAccountsUseCase'
+import { MinecraftAuthError } from '../infrastructure/accounts/microsoft/errors'
+import { accountsUseCase } from './account.ipc'
 import { InstalledPackStore } from '../infrastructure/instance/InstalledPackStore'
 import { XmclGameInstaller } from '../infrastructure/game-launcher/XmclGameInstaller'
 import { XmclGameLauncher } from '../infrastructure/game-launcher/XmclGameLauncher'
@@ -20,18 +23,23 @@ const runtimesRoot = (): string => join(app.getPath('userData'), 'runtimes')
 
 const running = new Map<string, number>()
 
+type SessionSource = { provider: SessionPort; accountId: string }
+
 /**
- * Fase 11: solo hay cuenta offline en desarrollo. El inicio de sesión de Microsoft
- * (y el offline permitido tras un login válido) llega en la Fase 12.
+ * La cuenta activa de Ajustes. Sin cuentas, en desarrollo se usa una offline "Dev"
+ * (MCMM_DEV_USERNAME) para poder probar sin login; en la app empaquetada hay que iniciar sesión.
  */
-async function resolveAccount(): Promise<{ provider: AccountProvider; accountId: string } | null> {
+async function resolveAccount(): Promise<SessionSource | null> {
+  const { activeAccountId } = await accountsUseCase().overview()
+  if (activeAccountId) return { provider: accountsUseCase(), accountId: activeAccountId }
   if (app.isPackaged) return null
+
   const provider = new OfflineAccountProvider(process.env['MCMM_DEV_USERNAME'] ?? 'Dev')
   const account = await provider.login()
   return { provider, accountId: account.id }
 }
 
-function buildUseCase(accounts: AccountProvider): LaunchGameUseCase {
+function buildUseCase(accounts: SessionPort): LaunchGameUseCase {
   const root = minecraftRoot()
   return new LaunchGameUseCase(
     new InstalledPackStore(),
@@ -46,6 +54,9 @@ function buildUseCase(accounts: AccountProvider): LaunchGameUseCase {
 function toErrorResult(error: unknown): LaunchGameIpcResult {
   if (error instanceof LaunchGameError) return { ok: false, code: error.code, message: error.message }
   if (error instanceof JavaRuntimeInstallError) return { ok: false, code: 'java-unavailable', message: error.message }
+  if (error instanceof MinecraftAuthError || error instanceof AccountError) {
+    return { ok: false, code: 'account-error', message: error.message }
+  }
   return { ok: false, code: 'unknown', message: error instanceof Error ? error.message : String(error) }
 }
 
@@ -94,7 +105,7 @@ export function registerGameIpcHandlers(): void {
 
     const account = await resolveAccount()
     if (!account) {
-      return { ok: false, code: 'account-required', message: 'Para jugar hay que iniciar sesión con Microsoft. Llega en la próxima versión.' }
+      return { ok: false, code: 'account-required', message: 'Para jugar, inicia sesión con tu cuenta de Microsoft en Ajustes › Cuentas de Minecraft.' }
     }
 
     const sender = event.sender

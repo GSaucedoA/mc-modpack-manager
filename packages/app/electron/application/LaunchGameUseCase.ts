@@ -20,6 +20,9 @@ export interface GameInstallerPort {
   ensureDependencies(versionId: string): Promise<void>
 }
 
+/** Cualquier AccountProvider sirve; solo hace falta poder pedir una sesión */
+export type SessionPort = Pick<AccountProvider, 'getSession'>
+
 export interface JavaRuntimePort {
   ensure(component: string): Promise<string>
 }
@@ -61,7 +64,7 @@ export class LaunchGameUseCase {
     private readonly installer: GameInstallerPort,
     private readonly javaRuntime: JavaRuntimePort,
     private readonly loaders: ModLoader[],
-    private readonly accounts: AccountProvider,
+    private readonly accounts: SessionPort,
     private readonly gameLauncher: GameLauncher,
   ) {}
 

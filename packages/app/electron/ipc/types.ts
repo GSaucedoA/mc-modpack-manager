@@ -51,6 +51,13 @@ export const IPC = {
     LIST_GAME: 'versions:list-game',
     LIST_LOADER_VERSIONS: 'versions:list-loader-versions',
   },
+  ACCOUNT: {
+    OVERVIEW: 'account:overview',
+    LOGIN_MICROSOFT: 'account:login-microsoft',
+    ADD_OFFLINE: 'account:add-offline',
+    SET_ACTIVE: 'account:set-active',
+    REMOVE: 'account:remove',
+  },
   GAME: {
     LAUNCH: 'game:launch',
     /** Eventos main → renderer */
@@ -229,6 +236,26 @@ export interface ListLoaderVersionsIpcParams {
   gameVersion: string
 }
 
+// ─── Cuentas ──────────────────────────────────────────────────────────────────
+
+export interface AccountSummary {
+  id: string
+  type: 'microsoft' | 'offline'
+  username: string
+  uuid: string
+  ownsGame: boolean
+}
+
+export interface AccountsOverviewIpc {
+  accounts: AccountSummary[]
+  activeAccountId: string | null
+  offlineUnlocked: boolean
+}
+
+export type AccountActionResult =
+  | { ok: true; overview: AccountsOverviewIpc }
+  | { ok: false; code: string; message: string }
+
 // ─── Juego ────────────────────────────────────────────────────────────────────
 
 export type GameLaunchStage = 'minecraft' | 'java' | 'loader' | 'libraries' | 'account' | 'launching'
@@ -243,6 +270,7 @@ export type LaunchGameErrorCode =
   | 'pack-not-installed'
   | 'loader-unsupported'
   | 'account-required'
+  | 'account-error'
   | 'already-running'
   | 'java-unavailable'
   | 'unknown'
@@ -331,6 +359,13 @@ export interface ElectronApi {
     listLoaders: () => Promise<Array<{ id: string; displayName: string }>>
     listGame: (params: ListGameVersionsIpcParams) => Promise<Array<{ id: string; type: 'release' | 'snapshot' | 'old'; releaseTime: string }>>
     listLoaderVersions: (params: ListLoaderVersionsIpcParams) => Promise<ModLoaderVersion[]>
+  }
+  account: {
+    overview: () => Promise<AccountsOverviewIpc>
+    loginMicrosoft: () => Promise<AccountActionResult>
+    addOffline: (username: string) => Promise<AccountActionResult>
+    setActive: (accountId: string) => Promise<AccountActionResult>
+    remove: (accountId: string) => Promise<AccountActionResult>
   }
   game: {
     launch: (params: LaunchGameIpcParams) => Promise<LaunchGameIpcResult>

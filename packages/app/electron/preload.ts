@@ -99,6 +99,13 @@ const api: ElectronApi = {
     listLoaderVersions: (params: ListLoaderVersionsIpcParams) =>
       ipcRenderer.invoke(IPC.VERSIONS.LIST_LOADER_VERSIONS, params),
   },
+  account: {
+    overview: () => ipcRenderer.invoke(IPC.ACCOUNT.OVERVIEW),
+    loginMicrosoft: () => ipcRenderer.invoke(IPC.ACCOUNT.LOGIN_MICROSOFT),
+    addOffline: (username: string) => ipcRenderer.invoke(IPC.ACCOUNT.ADD_OFFLINE, username),
+    setActive: (accountId: string) => ipcRenderer.invoke(IPC.ACCOUNT.SET_ACTIVE, accountId),
+    remove: (accountId: string) => ipcRenderer.invoke(IPC.ACCOUNT.REMOVE, accountId),
+  },
   game: {
     launch: (params: LaunchGameIpcParams) =>
       ipcRenderer.invoke(IPC.GAME.LAUNCH, params),
