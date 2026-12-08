@@ -11,6 +11,7 @@ interface AdminStore {
   addMod: (mod: ManifestMod) => void
   updateMod: (versionId: string, mod: Partial<ManifestMod>) => void
   removeMod: (versionId: string) => void
+  toggleModPin: (versionId: string) => void
   setSelectedModId: (id: string | null) => void
   setPublishing: (publishing: boolean) => void
 }
@@ -49,6 +50,18 @@ export const useAdminStore = create<AdminStore>()(
             ? {
                 ...state.draftManifest,
                 mods: state.draftManifest.mods.filter((m) => m.versionId !== versionId),
+              }
+            : null,
+        })),
+
+      toggleModPin: (versionId) =>
+        set((state) => ({
+          draftManifest: state.draftManifest
+            ? {
+                ...state.draftManifest,
+                mods: state.draftManifest.mods.map((m) =>
+                  m.versionId === versionId ? { ...m, pinned: !m.pinned } : m
+                ),
               }
             : null,
         })),

@@ -5,11 +5,13 @@ import { GitHubAuthService } from '../infrastructure/GitHubAuthService'
 import { IPC } from './types'
 import type { ValidatePatResult, GetUserResult } from './types'
 
-// Identificadores de la aplicación (Placeholder para desarrollo)
-const OAUTH_CONFIG = {
-  clientId: 'Ov23liYvskatSkkhGeMc', // Reemplazar por el real
-  clientSecret: '0686db00600cf060fb600ec060dc060000000000', // Reemplazar por el real
-  port: 3456
+// Obtener configuración de OAuth de forma dinámica para asegurar que dotenv esté cargado
+function getOAuthConfig() {
+  return {
+    clientId: process.env.GITHUB_CLIENT_ID || '',
+    clientSecret: process.env.GITHUB_CLIENT_SECRET || '',
+    port: parseInt(process.env.OAUTH_PORT || '3456', 10)
+  }
 }
 
 export function registerGithubIpcHandlers(github: GitHubAdapter): void {
@@ -17,7 +19,7 @@ export function registerGithubIpcHandlers(github: GitHubAdapter): void {
    * Inicia el flujo OAuth mediante servidor local temporal.
    */
   ipcMain.handle(IPC.GITHUB.LOGIN, async () => {
-    const authService = new GitHubAuthService(OAUTH_CONFIG)
+    const authService = new GitHubAuthService(getOAuthConfig())
     return authService.login()
   })
 

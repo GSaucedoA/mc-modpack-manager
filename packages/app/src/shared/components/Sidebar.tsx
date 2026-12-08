@@ -37,59 +37,53 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors duration-150 no-select ${
     isActive
       ? 'bg-accent/10 text-accent font-medium'
-      : 'text-muted hover:text-white hover:bg-surface-2'
+      : 'text-muted hover:text-default hover:bg-surface-2'
   }`
 
 export default function Sidebar() {
-  const { t } = useI18n()
   const navigate = useNavigate()
   const { 
     modpacks, 
     activeModpackId, 
     selectModpack, 
-    resetOnboarding, 
-    githubPat 
+    resetOnboarding
   } = useModpackStore()
 
   const handleAddModpack = () => {
-    // Para agregar un modpack, simplemente reseteamos el flag de onboardingComplete
-    // pero sin borrar los modpacks existentes.
-    // Sin embargo, el store actual usa onboardingComplete: modpacks.length > 0
-    // Así que necesitamos una forma de forzar el onboarding.
     useModpackStore.setState({ onboardingComplete: false })
     navigate('/')
   }
 
   return (
-    <aside className="w-52 flex-shrink-0 flex flex-col border-r border-border bg-surface h-full no-select">
-      {/* Logo */}
-      <div
-        className="flex items-center gap-2.5 px-4 py-4 border-b border-border cursor-pointer"
-        onClick={() => navigate('/')}
-      >
-        <div className="w-7 h-7 rounded-md bg-accent flex items-center justify-center flex-shrink-0">
-          <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 2.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125m16.5 2.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
-          </svg>
+    <aside className="w-56 flex-shrink-0 flex flex-col border-r border-border bg-surface h-full no-select">
+      {/* Branding */}
+      <div className="px-6 py-8">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center text-white shadow-lg shadow-accent/20">
+            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 2.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125m16.5 2.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
+            </svg>
+          </div>
+          <span className="font-black text-default text-lg leading-tight tracking-tighter">MCModPack<br/>Manager</span>
         </div>
-        <span className="font-semibold text-white text-sm leading-tight">MCModPack<br/>Manager</span>
       </div>
 
       {/* Selector de Modpacks */}
-      <div className="px-2 py-4 border-b border-border">
-        <div className="px-3 mb-2 text-[10px] font-bold text-muted uppercase tracking-wider flex items-center justify-between">
-          <span>Modpacks</span>
+      <div className="flex-1 flex flex-col min-h-0">
+        <div className="px-6 mb-2 flex items-center justify-between">
+          <span className="text-[10px] font-bold text-muted uppercase tracking-widest">Mis Modpacks</span>
           <button 
             onClick={handleAddModpack}
-            className="text-accent hover:text-white transition-colors"
+            className="w-6 h-6 rounded-full bg-accent/10 text-accent flex items-center justify-center hover:bg-accent hover:text-white transition-all shadow-sm"
             title="Añadir Modpack"
           >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
             </svg>
           </button>
         </div>
-        <div className="space-y-0.5">
+
+        <div className="px-3 space-y-1 overflow-y-auto flex-1">
           {modpacks.map(mp => (
             <button
               key={mp.id}
@@ -97,69 +91,49 @@ export default function Sidebar() {
                 selectModpack(mp.id)
                 navigate('/')
               }}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs transition-all duration-150 ${
-                activeModpackId === mp.id
-                  ? 'bg-accent/10 text-accent font-medium border border-accent/20'
-                  : 'text-muted hover:text-white hover:bg-surface-2 border border-transparent'
+              className={`w-full text-left p-3 rounded-xl border transition-all duration-200 group ${
+                activeModpackId === mp.id 
+                  ? 'bg-accent/10 border-accent/20' 
+                  : 'border-transparent hover:border-border hover:bg-surface-2'
               }`}
             >
-              <div className={`w-1.5 h-1.5 rounded-full ${activeModpackId === mp.id ? 'bg-accent animate-pulse' : 'bg-muted/30'}`} />
-              <span className="truncate">{mp.name}</span>
+              <div className={`font-bold text-sm truncate transition-colors ${
+                activeModpackId === mp.id ? 'text-accent' : 'text-default group-hover:text-accent'
+              }`}>
+                {mp.name}
+              </div>
+              <div className="text-[10px] text-muted truncate mt-0.5 uppercase font-mono tracking-tighter">
+                {mp.repoOwner}/{mp.repoName}
+              </div>
             </button>
           ))}
+          {modpacks.length === 0 && (
+            <div className="px-3 py-8 text-center border-2 border-dashed border-border rounded-2xl mx-3">
+              <div className="text-[10px] text-muted font-medium italic">No hay packs todavía</div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Nav */}
-      <nav className="flex-1 px-2 py-3 space-y-0.5">
+      {/* Global Config */}
+      <div className="px-3 py-6 border-t border-border space-y-1">
         <NavLink to="/" end className={navLinkClass}>
           <HomeIcon />
-          {t('nav.home')}
-        </NavLink>
-        <NavLink to="/modpack-settings" className={navLinkClass}>
-          <PackageIcon />
-          {t('nav.modpackSettings')}
+          Panel de Inicio
         </NavLink>
         <NavLink to="/settings" className={navLinkClass}>
           <SettingsIcon />
-          {t('nav.settings')}
+          Ajustes de la App
         </NavLink>
-      </nav>
-
-      {/* Admin Section */}
-      {githubPat && (
-        <div className="px-2 pb-4">
-          <div className="px-3 mb-1 text-[10px] font-bold text-muted uppercase tracking-wider">
-            Admin
-          </div>
-          <nav className="space-y-0.5">
-            <NavLink to="/admin/mods" className={navLinkClass}>
-              <PackageIcon />
-              Mods
-            </NavLink>
-            <NavLink to="/admin/publish" className={navLinkClass}>
-              <AdminIcon />
-              Publicar
-            </NavLink>
-            <NavLink to="/admin/server" className={navLinkClass}>
-              <ServerIcon />
-              Servidor
-            </NavLink>
-          </nav>
-        </div>
-      )}
-
-      {/* Reset onboarding (dev) */}
-      {import.meta.env.DEV && (
-        <div className="px-2 pb-3">
+        {import.meta.env.DEV && (
           <button
-            onClick={reset}
-            className="w-full text-xs text-muted/50 hover:text-muted px-3 py-1.5 rounded transition-colors"
+            onClick={resetOnboarding}
+            className="w-full text-[10px] text-muted/40 hover:text-danger text-left px-3 py-2 transition-colors uppercase font-bold tracking-widest"
           >
             ↺ Reset onboarding
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </aside>
   )
 }

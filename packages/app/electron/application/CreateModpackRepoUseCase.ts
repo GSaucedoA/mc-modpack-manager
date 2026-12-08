@@ -23,12 +23,29 @@ export class CreateModpackRepoUseCase {
 
   async execute(params: CreateModpackRepoParams): Promise<CreateModpackRepoResult> {
     if (params.action === 'create') {
-      const repoInfo = await this.github.createRepo(params.repoName)
-      return {
-        owner: repoInfo.owner,
-        repo: repoInfo.repo,
-        htmlUrl: repoInfo.htmlUrl,
-        created: true,
+      try {
+        const repoInfo = await this.github.createRepo(params.repoName)
+        return {
+          owner: repoInfo.owner,
+          repo: repoInfo.repo,
+          htmlUrl: repoInfo.htmlUrl,
+          created: true,
+        }
+      } catch (error: any) {
+        // Si el error es que el repo ya existe, intentamos conectar
+        const isAlreadyExists = error.errors?.some((e: any) => e.message?.includes('already exists')) || error.status === 422
+        
+        if (isAlreadyExists) {
+          const user = await this.github.getAuthenticatedUser()
+          const repoInfo = await this.github.getRepoInfo(user.login, params.repoName)
+          return {
+            owner: repoInfo.owner,
+            repo: repoInfo.repo,
+            htmlUrl: repoInfo.htmlUrl,
+            created: false,
+          }
+        }
+        throw error
       }
     }
 

@@ -3,6 +3,11 @@ import { join } from 'path'
 
 export class LoggerService {
   private logPath: string
+  private originalConsole = {
+    log: console.log,
+    error: console.error,
+    warn: console.warn
+  }
 
   constructor(userDataPath: string) {
     const logsDir = join(userDataPath, 'logs')
@@ -32,38 +37,19 @@ export class LoggerService {
 
     try {
       appendFileSync(this.logPath, line, 'utf-8')
-      // También imprimir en la consola real de Node para desarrollo
+      // Imprimir en la consola real de forma segura
       if (level === 'ERROR') {
-        console.error(line.trim())
+        process.stderr.write(line)
       } else {
-        console.log(line.trim())
+        process.stdout.write(line)
       }
     } catch (err) {
-      process.stderr.write(`Fallo al escribir en el log: ${err}\n`)
+      // Si falla el log, no podemos hacer mucho más que escribir en stderr directamente
+      process.stderr.write(`Error crítico escribiendo log: ${err}\n`)
     }
   }
 
   getLogPath(): string {
     return this.logPath
-  }
-
-  /** Redirige console.log y console.error al logger */
-  hookConsole(): void {
-    const originalLog = console.log
-    const originalError = console.error
-    const originalWarn = console.warn
-
-    console.log = (...args: any[]) => {
-      this.info(args.map(a => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '))
-      // originalLog.apply(console, args) // Ya lo hacemos en this.log()
-    }
-
-    console.error = (...args: any[]) => {
-      this.error(args.map(a => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '))
-    }
-
-    console.warn = (...args: any[]) => {
-      this.warn(args.map(a => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '))
-    }
   }
 }

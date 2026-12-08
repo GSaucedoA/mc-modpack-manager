@@ -1,7 +1,9 @@
 import { ipcMain } from 'electron'
 import type { GitHubAdapter } from '../infrastructure/GitHubAdapter'
+import type { FileSystemAdapter } from '../infrastructure/FileSystemAdapter'
 import { CheckModpackUpdateUseCase } from '../application/CheckModpackUpdateUseCase'
 import { CreateModpackRepoUseCase } from '../application/CreateModpackRepoUseCase'
+import { ScanLocalInstanceUseCase } from '../application/ScanLocalInstanceUseCase'
 import { IPC } from './types'
 import type {
   CheckUpdateParams,
@@ -10,10 +12,15 @@ import type {
   ConnectRepoParams,
   RepoResult,
 } from './types'
+import type { ManifestVersion } from '@mc-modpack-manager/shared'
 
-export function registerModpackIpcHandlers(adapter: GitHubAdapter): void {
-  const checkUpdate = new CheckModpackUpdateUseCase(adapter)
-  const createRepo = new CreateModpackRepoUseCase(adapter)
+export function registerModpackIpcHandlers(
+  github: GitHubAdapter,
+  fs: FileSystemAdapter,
+): void {
+  const checkUpdate = new CheckModpackUpdateUseCase(github)
+  const createRepo = new CreateModpackRepoUseCase(github)
+  const scanLocal = new ScanLocalInstanceUseCase(fs)
 
   ipcMain.handle(
     IPC.MODPACK.CHECK_UPDATE,
@@ -33,6 +40,13 @@ export function registerModpackIpcHandlers(adapter: GitHubAdapter): void {
     IPC.MODPACK.CONNECT_REPO,
     async (_, params: ConnectRepoParams): Promise<RepoResult> => {
       return createRepo.execute({ action: 'connect', owner: params.owner, repoName: params.repoName })
+    },
+  )
+
+  ipcMain.handle(
+    IPC.MODPACK.SCAN_LOCAL,
+    async (_, instancePath: string): Promise<ManifestVersion> => {
+      return scanLocal.execute(instancePath)
     },
   )
 }

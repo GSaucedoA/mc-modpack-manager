@@ -140,6 +140,43 @@ export class CurseForgeModSource implements ModSource {
     await writeFile(destPath, Buffer.from(response.data))
     onProgress?.(100)
   }
+
+  async getLatestVersions(modIds: string[], gameVersion: string, loader: string): Promise<Record<string, ModVersion>> {
+    if (modIds.length === 0) return {}
+    
+    const modLoaderType = CURSEFORGE_LOADER_MAP[loader.toLowerCase()] ?? 0
+    const results: Record<string, ModVersion> = {}
+
+    // La API de CurseForge permite pedir hasta 200 mods de una vez en /mods
+    // Pero para simplificar y asegurar compatibilidad exacta de versión/loader,
+    // usaremos un enfoque de mapeo de archivos recientes.
+    const { data: modsResp } = await this.client.post<{ data: CurseForgeMod[] }>('/mods', {
+      modIds: modIds.map(Number)
+    })
+
+    for (const mod of modsResp.data) {
+      // Buscamos en sus archivos recientes el que coincida con nuestro juego y loader
+      const latestFile = mod.latestFilesIndexes.find(f => 
+        f.gameVersion === gameVersion && 
+        (f.modLoader === modLoaderType || f.modLoader === 0)
+      )
+
+      if (latestFile) {
+        results[String(mod.id)] = {
+          versionId: String(latestFile.fileId),
+          name: latestFile.filename,
+          gameVersions: [latestFile.gameVersion],
+          loaders: [loader],
+          downloadUrl: '', // No la necesitamos para comparar, solo para descargar después
+          sha256: '',
+          fileSize: 0,
+          dependencies: [],
+        }
+      }
+    }
+
+    return results
+  }
 }
 
 export class CurseForgeError extends Error {

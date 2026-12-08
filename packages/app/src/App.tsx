@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { I18nProvider } from './shared/i18n'
 import { useModpackStore } from './features/modpack/store'
@@ -13,7 +14,7 @@ import ServerConfig from './pages/Admin/ServerConfig'
 
 function MainLayout() {
   return (
-    <div className="flex h-screen overflow-hidden bg-[#0d1117]">
+    <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar />
       <main className="flex-1 overflow-auto">
         <Outlet />
@@ -24,6 +25,16 @@ function MainLayout() {
 
 function AppRoutes() {
   const onboardingComplete = useModpackStore(s => s.onboardingComplete)
+  const theme = useModpackStore(s => s.theme)
+
+  // Aplicar tema al elemento HTML raíz
+  useEffect(() => {
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark')
+    } else {
+      document.documentElement.classList.remove('dark')
+    }
+  }, [theme])
 
   if (!onboardingComplete) {
     return (
@@ -52,7 +63,7 @@ function AppRoutes() {
 export default function App() {
   return (
     <I18nProvider>
-      <HashRouter>
+      <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <AppRoutes />
       </HashRouter>
     </I18nProvider>

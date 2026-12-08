@@ -1,18 +1,19 @@
 import { useState, useEffect } from 'react'
 import { useI18n } from '../shared/i18n'
 import { useModpackStore } from '../features/modpack/store'
+import { useAdminStore } from '../features/admin/store'
+import { useLauncherStore } from '../features/launcher/store'
 import Button from '../shared/components/Button'
 import type { Modpack } from '@mc-modpack-manager/shared'
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
-type Mode = 'join' | 'create' | null
+type Mode = 'join' | 'create' | 'import' | null
 type InstanceType = 'isolated' | 'global'
 
 interface OnboardingState {
   mode: Mode
   repoUrl: string
-  githubPat: string
   repoName: string
   instancePath: string
   instanceType: InstanceType
@@ -52,27 +53,73 @@ function WizardShell({
   onBack?: () => void
   showBack?: boolean
 }) {
+  const theme = useModpackStore(s => s.theme)
+  const setTheme = useModpackStore(s => s.setTheme)
+  const modpacks = useModpackStore(s => s.modpacks)
+  const completeOnboarding = useModpackStore(s => s.completeOnboarding)
+
+  const canCancel = modpacks.length > 0
+
   return (
-    <div className="min-h-screen bg-[#0d1117] flex items-center justify-center p-6">
-      <div className="w-full max-w-lg animate-slide-up">
-        {/* Header del wizard */}
-        <div className="flex items-center justify-between mb-8">
-          {showBack && step > 0 ? (
-            <button
+    <div className="min-h-screen bg-background flex flex-col p-8 relative transition-colors duration-200">
+      {/* Header superior: Navegación y Estado */}
+      <div className="w-full max-w-5xl mx-auto flex items-center justify-between mb-16">
+        <div className="flex items-center gap-3">
+          {showBack && step > 0 && (
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={onBack}
-              className="flex items-center gap-1.5 text-sm text-muted hover:text-white transition-colors"
+              className="flex items-center gap-1.5"
             >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" />
               </svg>
               Atrás
-            </button>
-          ) : (
-            <div />
+            </Button>
           )}
-          <StepDots current={step} total={totalSteps} />
+          
+          {canCancel && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => useModpackStore.setState({ onboardingComplete: true })}
+              className="flex items-center gap-1.5 text-danger border-danger/20 hover:bg-danger/5"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+              </svg>
+              Volver al Dashboard
+            </Button>
+          )}
         </div>
-        {children}
+
+        <StepDots current={step} total={totalSteps} />
+
+        <div className="w-32 flex justify-end">
+          <button
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            className="p-2 rounded-lg bg-surface border border-border text-default hover:text-accent transition-all shadow-sm"
+            title="Cambiar tema"
+          >
+            {theme === 'dark' ? (
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+              </svg>
+            ) : (
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+              </svg>
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Contenido principal centrado pero amplio */}
+      <div className="flex-1 flex flex-col items-center justify-center">
+        <div className="w-full max-w-2xl animate-slide-up px-6">
+          {children}
+        </div>
       </div>
     </div>
   )
@@ -93,7 +140,7 @@ function StepWelcome({ onNext }: { onNext: () => void }) {
         </div>
       </div>
       <div className="space-y-3">
-        <h1 className="text-3xl font-bold text-white">{t('onboarding.welcome')}</h1>
+        <h1 className="text-3xl font-bold text-default">{t('onboarding.welcome')}</h1>
         <p className="text-muted text-base leading-relaxed">{t('onboarding.welcomeSubtitle')}</p>
       </div>
       <Button variant="primary" size="lg" onClick={onNext} className="w-full">
@@ -114,7 +161,7 @@ function StepChooseMode({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white">{t('onboarding.chooseMode')}</h2>
+        <h2 className="text-2xl font-bold text-default">{t('onboarding.chooseMode')}</h2>
       </div>
       <div className="space-y-3">
         <button
@@ -128,7 +175,7 @@ function StepChooseMode({
               </svg>
             </div>
             <div>
-              <div className="font-semibold text-white">{t('onboarding.joinExisting')}</div>
+              <div className="font-semibold text-default">{t('onboarding.joinExisting')}</div>
               <div className="text-sm text-muted mt-0.5">{t('onboarding.joinExistingDesc')}</div>
             </div>
           </div>
@@ -145,12 +192,124 @@ function StepChooseMode({
               </svg>
             </div>
             <div>
-              <div className="font-semibold text-white">{t('onboarding.createNew')}</div>
+              <div className="font-semibold text-default">{t('onboarding.createNew')}</div>
               <div className="text-sm text-muted mt-0.5">{t('onboarding.createNewDesc')}</div>
             </div>
           </div>
         </button>
+
+        <button
+          onClick={() => onSelect('import')}
+          className="w-full text-left p-5 rounded-xl border border-border bg-surface hover:border-accent/50 hover:bg-accent/5 transition-all duration-150 group"
+        >
+          <div className="flex items-start gap-4">
+            <div className="w-10 h-10 rounded-lg bg-surface-2 border border-border flex items-center justify-center flex-shrink-0 group-hover:border-accent/30 transition-colors">
+              <svg className="w-5 h-5 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 16.5V9.75m0 0 3 3m-3-3-3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.233-2.33 3 3 0 0 1 3.758 3.848A3.752 3.752 0 0 1 18 19.5H6.75Z" />
+              </svg>
+            </div>
+            <div>
+              <div className="font-semibold text-default">Importar de carpeta local</div>
+              <div className="text-sm text-muted mt-0.5">Migra un modpack que ya tengas en CurseForge o una instalación manual</div>
+            </div>
+          </div>
+        </button>
       </div>
+    </div>
+  )
+}
+
+// ─── Paso 2c: Importar — Carpeta local ────────────────────────────────────────
+
+function StepImportSource({
+  onNext,
+  onPathChange,
+}: {
+  onNext: () => void
+  onPathChange: (path: string) => void
+}) {
+  const { t } = useI18n()
+  const { setDraftManifest } = useAdminStore()
+  const [path, setPath] = useState('')
+  const [isScanning, setIsScanning] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Autodetectar .minecraft al entrar
+  useEffect(() => {
+    window.api.launcher.detect().then(res => {
+      const official = res.find(d => d.id === 'official')
+      if (official) {
+        setPath(official.installPath)
+      } else if (res.length > 0) {
+        setPath(res[0].installPath)
+      }
+    })
+  }, [])
+
+  const handleScan = async () => {
+    if (!path) return
+    setIsScanning(true)
+    setError(null)
+
+    try {
+      const manifest = await window.api.modpack.scanLocalInstance(path)
+      setDraftManifest(manifest)
+      onPathChange(path)
+      onNext()
+    } catch (err) {
+      setError('No se pudo analizar la carpeta. Asegúrate de que sea una instancia válida de Minecraft.')
+    } finally {
+      setIsScanning(false)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-default">Importar Modpack</h2>
+        <p className="text-muted text-sm mt-1">Selecciona la carpeta raíz de tu modpack (donde está el archivo minecraftinstance.json o la carpeta mods)</p>
+      </div>
+      
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-default">Carpeta del Modpack</label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={path}
+              readOnly
+              placeholder="Selecciona una carpeta..."
+              className="flex-1 px-3 py-2.5 rounded-lg bg-surface border border-border text-default placeholder:text-muted/50 text-sm focus:outline-none"
+            />
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={async () => {
+                const res = await window.api.system.selectFolder()
+                if (res) setPath(res)
+              }}
+            >
+              Buscar...
+            </Button>
+          </div>
+        </div>
+
+        {error && (
+          <div className="p-3 rounded-lg bg-red-400/10 border border-red-400/20 text-red-400 text-xs">
+            {error}
+          </div>
+        )}
+      </div>
+
+      <Button 
+        variant="primary" 
+        size="lg" 
+        onClick={handleScan} 
+        disabled={!path || isScanning} 
+        className="w-full"
+      >
+        {isScanning ? 'Escaneando...' : 'Analizar e Importar'}
+      </Button>
     </div>
   )
 }
@@ -172,11 +331,11 @@ function StepJoinRepo({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white">{t('onboarding.joinExisting')}</h2>
+        <h2 className="text-2xl font-bold text-default">{t('onboarding.joinExisting')}</h2>
         <p className="text-muted text-sm mt-1">{t('onboarding.repoUrlHint')}</p>
       </div>
       <div className="space-y-2">
-        <label className="text-sm font-medium text-white">{t('onboarding.repoUrl')}</label>
+        <label className="text-sm font-medium text-default">{t('onboarding.repoUrl')}</label>
         <input
           type="url"
           value={value}
@@ -205,47 +364,83 @@ function StepJoinRepo({
 // ─── Paso 2b: Crear — PAT + nombre de repo ───────────────────────────────────
 
 function StepCreateRepo({
-  pat,
   repoName,
-  onPatChange,
   onRepoNameChange,
   onNext,
 }: {
-  pat: string
   repoName: string
-  onPatChange: (v: string) => void
   onRepoNameChange: (v: string) => void
   onNext: () => void
 }) {
   const { t } = useI18n()
-  const isValid = pat.startsWith('ghp_') && repoName.length > 0
+  const githubPat = useModpackStore(s => s.githubPat)
+  const setGithubPat = useModpackStore(s => s.setGithubPat)
+  
+  const [authState, setAuthState] = useState<'idle' | 'logging-in' | 'connected'>(githubPat ? 'connected' : 'idle')
+  const [userData, setUserData] = useState<{ login: string; avatarUrl: string } | null>(null)
+
+  useEffect(() => {
+    if (githubPat && !userData) {
+      window.api.github.getUser(githubPat).then(setUserData).catch(() => setAuthState('idle'))
+    }
+  }, [githubPat])
+
+  const handleLogin = async () => {
+    setAuthState('logging-in')
+    try {
+      const token = await window.api.github.login()
+      if (token) {
+        setGithubPat(token)
+        const user = await window.api.github.getUser(token)
+        setUserData(user)
+        setAuthState('connected')
+      } else {
+        setAuthState('idle')
+      }
+    } catch {
+      setAuthState('idle')
+    }
+  }
+
+  const isValid = authState === 'connected' && repoName.length > 0
 
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white">{t('onboarding.createNew')}</h2>
+        <h2 className="text-2xl font-bold text-default">{t('onboarding.createNew')}</h2>
         <p className="text-muted text-sm mt-1">{t('onboarding.createRepoDesc')}</p>
       </div>
       <div className="space-y-4">
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-white">{t('onboarding.githubPat')}</label>
-          <input
-            type="password"
-            value={pat}
-            onChange={e => onPatChange(e.target.value)}
-            placeholder={t('onboarding.githubPatPlaceholder')}
-            className="w-full px-3 py-2.5 rounded-lg bg-surface border border-border text-white placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all font-mono"
-            autoFocus
-          />
+        {/* Auth Section */}
+        <div className="p-4 rounded-xl border border-border bg-surface-2">
+          {authState === 'connected' && userData ? (
+            <div className="flex items-center gap-3">
+              <img src={userData.avatarUrl} className="w-8 h-8 rounded-full border border-border" alt="Avatar" />
+              <div className="text-sm font-medium text-default">Conectado como @{userData.login}</div>
+            </div>
+          ) : (
+            <Button variant="secondary" className="w-full" onClick={handleLogin} disabled={authState === 'logging-in'}>
+              {authState === 'logging-in' ? (
+                <>
+                  <svg className="w-4 h-4 animate-spin mr-2" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                  </svg>
+                  Esperando...
+                </>
+              ) : 'Conectar con GitHub'}
+            </Button>
+          )}
         </div>
+
         <div className="space-y-2">
-          <label className="text-sm font-medium text-white">{t('onboarding.createRepoName')}</label>
+          <label className="text-sm font-medium text-default">{t('onboarding.createRepoName')}</label>
           <input
             type="text"
             value={repoName}
             onChange={e => onRepoNameChange(e.target.value.toLowerCase().replace(/\s+/g, '-'))}
             placeholder={t('onboarding.createRepoNamePlaceholder')}
-            className="w-full px-3 py-2.5 rounded-lg bg-surface border border-border text-white placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
+            className="w-full px-3 py-2.5 rounded-lg bg-surface border border-border text-default placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
           />
         </div>
       </div>
@@ -273,10 +468,29 @@ function StepInstance({
 }) {
   const { t } = useI18n()
 
+  // Efecto para autodetectar .minecraft si el tipo es global
+  useEffect(() => {
+    if (instanceType === 'global') {
+      window.api.launcher.detect().then(res => {
+        const official = res.find(d => d.id === 'official')
+        if (official) {
+          onPathChange(official.installPath)
+        } else if (res.length > 0) {
+          onPathChange(res[0].installPath)
+        }
+      })
+    } else {
+      // Si volvemos a aislada, limpiamos para forzar selección
+      onPathChange('')
+    }
+  }, [instanceType])
+
+  const isValid = instancePath.trim().length > 0
+
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white">{t('onboarding.configureInstance')}</h2>
+        <h2 className="text-2xl font-bold text-default">{t('onboarding.configureInstance')}</h2>
       </div>
       <div className="space-y-3">
         {/* Opción aislada */}
@@ -293,7 +507,7 @@ function StepInstance({
               {instanceType === 'isolated' && <div className="w-2 h-2 rounded-full bg-accent" />}
             </div>
             <div>
-              <div className="font-medium text-white text-sm">{t('onboarding.isolated')}</div>
+              <div className="font-medium text-default text-sm">{t('onboarding.isolated')}</div>
               <div className="text-xs text-muted mt-0.5">{t('onboarding.isolatedDesc')}</div>
             </div>
           </div>
@@ -312,36 +526,46 @@ function StepInstance({
               {instanceType === 'global' && <div className="w-2 h-2 rounded-full bg-accent" />}
             </div>
             <div>
-              <div className="font-medium text-white text-sm">{t('onboarding.global')}</div>
+              <div className="font-medium text-default text-sm">{t('onboarding.global')}</div>
               <div className="text-xs text-muted mt-0.5">{t('onboarding.globalDesc')}</div>
             </div>
           </div>
         </button>
       </div>
-      {/* Path manual */}
-      <div className="space-y-2">
-        <label className="text-sm font-medium text-white">{t('onboarding.instancePath')}</label>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={instancePath}
-            onChange={e => onPathChange(e.target.value)}
-            placeholder={t('onboarding.instancePathPlaceholder')}
-            className="flex-1 px-3 py-2.5 rounded-lg bg-surface border border-border text-white placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
-          />
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={async () => {
-              const path = await window.api.system.selectFolder()
-              if (path) onPathChange(path)
-            }}
-          >
-            {t('onboarding.browse')}
-          </Button>
+
+      {/* Path manual - Solo visible si es AISLADA */}
+      {instanceType === 'isolated' && (
+        <div className="space-y-2 animate-fade-in">
+          <label className="text-sm font-medium text-default">{t('onboarding.instancePath')}</label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={instancePath}
+              onChange={e => onPathChange(e.target.value)}
+              placeholder={t('onboarding.instancePathPlaceholder')}
+              className="flex-1 px-3 py-2.5 rounded-lg bg-surface border border-border text-default placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
+            />
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={async () => {
+                const path = await window.api.system.selectFolder()
+                if (path) onPathChange(path)
+              }}
+            >
+              {t('onboarding.browse')}
+            </Button>
+          </div>
         </div>
-      </div>
-      <Button variant="primary" size="lg" onClick={onNext} disabled={!instancePath} className="w-full">
+      )}
+
+      {instanceType === 'global' && instancePath && (
+        <div className="p-3 rounded-lg bg-surface-2 border border-border text-xs text-muted animate-fade-in">
+          Se usará la carpeta predeterminada: <span className="font-mono text-default">{instancePath}</span>
+        </div>
+      )}
+
+      <Button variant="primary" size="lg" onClick={onNext} disabled={!isValid} className="w-full">
         {t('onboarding.next')}
       </Button>
     </div>
@@ -380,7 +604,7 @@ function StepLauncher({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-white">{t('onboarding.selectLauncher')}</h2>
+        <h2 className="text-2xl font-bold text-default">{t('onboarding.selectLauncher')}</h2>
         <p className="text-muted text-sm mt-1">{t('onboarding.selectLauncherDesc')}</p>
       </div>
       <div className="space-y-3">
@@ -404,7 +628,7 @@ function StepLauncher({
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-white text-sm">{launcher.name}</span>
+                      <span className="font-medium text-default text-sm">{launcher.name}</span>
                       {isDetected && (
                         <span className="text-xs px-1.5 py-0.5 rounded bg-accent/10 text-accent border border-accent/20">
                           detectado
@@ -448,23 +672,30 @@ function StepLauncher({
 
 // ─── Paso 5: Todo listo ───────────────────────────────────────────────────────
 
-function StepAllSet({ onFinish }: { onFinish: () => void }) {
+function StepAllSet({ onFinish, isCompleting }: { onFinish: () => void, isCompleting: boolean }) {
   const { t } = useI18n()
   return (
     <div className="text-center space-y-8">
       <div className="flex justify-center">
         <div className="w-20 h-20 rounded-full bg-accent/10 border border-accent/30 flex items-center justify-center">
-          <svg className="w-10 h-10 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-          </svg>
+          {isCompleting ? (
+            <svg className="w-10 h-10 animate-spin text-accent" fill="none" viewBox="0 0 24 24">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+          ) : (
+            <svg className="w-10 h-10 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+          )}
         </div>
       </div>
       <div className="space-y-3">
-        <h2 className="text-3xl font-bold text-white">{t('onboarding.allSet')}</h2>
-        <p className="text-muted">{t('onboarding.allSetDesc')}</p>
+        <h2 className="text-3xl font-bold text-default">{t('onboarding.allSet')}</h2>
+        <p className="text-muted">{isCompleting ? 'Creando repositorio en GitHub...' : t('onboarding.allSetDesc')}</p>
       </div>
-      <Button variant="primary" size="lg" onClick={onFinish} className="w-full">
-        {t('onboarding.start')}
+      <Button variant="primary" size="lg" onClick={onFinish} className="w-full" disabled={isCompleting}>
+        {isCompleting ? 'Procesando...' : t('onboarding.start')}
       </Button>
     </div>
   )
@@ -475,10 +706,10 @@ function StepAllSet({ onFinish }: { onFinish: () => void }) {
 export default function Onboarding() {
   const completeOnboarding = useModpackStore(s => s.completeOnboarding)
   const [step, setStep] = useState(0)
+  const [isCompleting, setIsCompleting] = useState(false)
   const [state, setState] = useState<OnboardingState>({
     mode: null,
     repoUrl: '',
-    githubPat: '',
     repoName: '',
     instancePath: '',
     instanceType: 'isolated',
@@ -489,48 +720,71 @@ export default function Onboarding() {
   const update = (partial: Partial<OnboardingState>) =>
     setState(prev => ({ ...prev, ...partial }))
 
-  const TOTAL_STEPS = 5
+  const TOTAL_STEPS = state.mode === 'import' ? 6 : 5
 
   const goNext = () => setStep(s => s + 1)
   const goBack = () => setStep(s => s - 1)
 
   const handleFinish = async () => {
-    // Construir un Modpack mínimo con los datos recogidos durante el onboarding
-    const repoUrl = state.mode === 'join' ? state.repoUrl : `https://github.com/local/${state.repoName}`
-    const urlParts = repoUrl.replace('https://github.com/', '').split('/')
-    const modpack: import('@mc-modpack-manager/shared').Modpack = {
-      id: crypto.randomUUID(),
-      name: urlParts[1] ?? 'Mi Modpack',
-      repoOwner: urlParts[0] ?? 'local',
-      repoName: urlParts[1] ?? state.repoName,
-      instancePath: state.instancePath,
-      currentPackVersion: '0.0.0',
-      // exactOptionalPropertyTypes: solo asignar si hay valor
-      ...(state.selectedLauncher ? { launcherId: state.selectedLauncher } : {}),
-      ...(state.launcherDataPath ? { launcherDataPath: state.launcherDataPath } : {}),
-    }
+    setIsCompleting(true)
+    try {
+      let finalOwner = 'local'
+      let finalRepo = state.repoName || 'mi-modpack'
 
-    // Crear perfil en el launcher si se seleccionó uno
-    if (state.selectedLauncher) {
-      try {
-        await window.api.launcher.createOrUpdateProfile({
-          launcherId: state.selectedLauncher,
-          customPath: state.launcherDataPath ?? undefined,
-          profile: {
-            id: modpack.id,
-            name: modpack.name,
-            instancePath: modpack.instancePath,
-            gameVersion: '1.20.1', // Placeholder hasta que se obtenga el manifiesto
-            loaderVersion: '', // Placeholder hasta que se obtenga el manifiesto
-          },
-        })
-      } catch (error) {
-        console.error('Error al crear el perfil del launcher:', error)
-        // No bloqueamos el onboarding por esto, el usuario puede intentar de nuevo después
+      // 1. Crear o Conectar repositorio real en GitHub
+      if (state.mode === 'create' || state.mode === 'import') {
+        const res = await window.api.modpack.createRepo({ repoName: state.repoName })
+        finalOwner = res.owner
+        finalRepo = res.repo
+      } else if (state.mode === 'join') {
+        const urlParts = state.repoUrl.replace('https://github.com/', '').split('/')
+        const res = await window.api.modpack.connectRepo({ owner: urlParts[0], repoName: urlParts[1] })
+        finalOwner = res.owner
+        finalRepo = res.repo
       }
-    }
 
-    completeOnboarding(modpack)
+      // 2. Construir el objeto Modpack final
+      const modpack: import('@mc-modpack-manager/shared').Modpack = {
+        id: crypto.randomUUID(),
+        name: finalRepo,
+        repoOwner: finalOwner,
+        repoName: finalRepo,
+        instancePath: state.instancePath,
+        currentPackVersion: state.mode === 'import' ? '0.1.0' : '0.0.0',
+        ...(state.selectedLauncher ? { launcherId: state.selectedLauncher } : {}),
+        ...(state.launcherDataPath ? { launcherDataPath: state.launcherDataPath } : {}),
+      }
+
+      // 3. Crear perfil en el launcher y guardar en store
+      if (state.selectedLauncher) {
+        const profileId = `mcmm-${modpack.id}`
+        try {
+          await window.api.launcher.createOrUpdateProfile({
+            launcherId: state.selectedLauncher,
+            customPath: state.launcherDataPath ?? undefined,
+            profile: {
+              id: profileId,
+              name: modpack.name,
+              instancePath: modpack.instancePath,
+              gameVersion: '1.20.1',
+              loaderVersion: '',
+            },
+          })
+          
+          // Actualizar el store de UI para que el botón "Jugar" funcione
+          useLauncherStore.getState().selectLauncher(state.selectedLauncher)
+          useLauncherStore.getState().setActiveProfile(profileId)
+        } catch (error) {
+          console.error('Error al crear el perfil del launcher:', error)
+        }
+      }
+
+      completeOnboarding(modpack)
+    } catch (error) {
+      alert(`Error al configurar el repositorio: ${error instanceof Error ? error.message : 'Desconocido'}`)
+    } finally {
+      setIsCompleting(false)
+    }
   }
 
   const stepContent = () => {
@@ -540,18 +794,28 @@ export default function Onboarding() {
       case 1:
         return <StepChooseMode onSelect={mode => { update({ mode }); goNext() }} />
       case 2:
+        if (state.mode === 'import') {
+          return <StepImportSource onNext={goNext} onPathChange={v => update({ instancePath: v })} />
+        }
         return state.mode === 'join' ? (
           <StepJoinRepo value={state.repoUrl} onChange={v => update({ repoUrl: v })} onNext={goNext} />
         ) : (
           <StepCreateRepo
-            pat={state.githubPat}
             repoName={state.repoName}
-            onPatChange={v => update({ githubPat: v })}
             onRepoNameChange={v => update({ repoName: v })}
             onNext={goNext}
           />
         )
       case 3:
+        if (state.mode === 'import') {
+          return (
+            <StepCreateRepo
+              repoName={state.repoName}
+              onRepoNameChange={v => update({ repoName: v })}
+              onNext={goNext}
+            />
+          )
+        }
         return (
           <StepInstance
             instancePath={state.instancePath}
@@ -562,6 +826,17 @@ export default function Onboarding() {
           />
         )
       case 4:
+        if (state.mode === 'import') {
+          return (
+            <StepInstance
+              instancePath={state.instancePath}
+              instanceType={state.instanceType}
+              onPathChange={v => update({ instancePath: v })}
+              onTypeChange={v => update({ instanceType: v })}
+              onNext={goNext}
+            />
+          )
+        }
         return (
           <StepLauncher
             selected={state.selectedLauncher}
@@ -572,7 +847,20 @@ export default function Onboarding() {
           />
         )
       case 5:
-        return <StepAllSet onFinish={handleFinish} />
+        if (state.mode === 'import') {
+          return (
+            <StepLauncher
+              selected={state.selectedLauncher}
+              customPath={state.launcherDataPath}
+              onSelect={v => update({ selectedLauncher: v, launcherDataPath: null })}
+              onCustomPathChange={v => update({ launcherDataPath: v })}
+              onNext={goNext}
+            />
+          )
+        }
+        return <StepAllSet onFinish={handleFinish} isCompleting={isCompleting} />
+      case 6:
+        return <StepAllSet onFinish={handleFinish} isCompleting={isCompleting} />
       default:
         return null
     }

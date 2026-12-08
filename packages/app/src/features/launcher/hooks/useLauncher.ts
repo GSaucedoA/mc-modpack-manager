@@ -4,9 +4,8 @@ import { useModpackStore } from '../../modpack/store'
 import type { Modpack, ManifestVersion } from '@mc-modpack-manager/shared'
 
 export function useLauncher() {
-  const { selectedLauncherId, activeProfileId, setDetected, selectLauncher, setActiveProfile } =
-    useLauncherStore()
-  const modpack = useModpackStore(s => s.currentModpack)
+  const { setDetected } = useLauncherStore()
+  const { currentModpack, setCurrentModpack } = useModpackStore()
   const [launching, setLaunching] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -16,12 +15,12 @@ export function useLauncher() {
     return detected
   }
 
-  const setupProfile = async (modpack: Modpack, manifest: ManifestVersion) => {
-    if (!selectedLauncherId) throw new Error('No hay launcher seleccionado')
+  const setupProfile = async (modpack: import('@mc-modpack-manager/shared').Modpack, manifest: import('@mc-modpack-manager/shared').ManifestVersion) => {
+    if (!modpack.launcherId) throw new Error('No hay launcher seleccionado')
 
     const profileId = `mcmm-${modpack.id}`
     await window.api.launcher.createOrUpdateProfile({
-      launcherId: selectedLauncherId,
+      launcherId: modpack.launcherId,
       customPath: modpack.launcherDataPath ?? undefined,
       profile: {
         id: profileId,
@@ -32,12 +31,13 @@ export function useLauncher() {
       },
     })
 
-    setActiveProfile(profileId)
+    // Actualizar el modpack en el store con el nuevo profileId
+    setCurrentModpack({ ...modpack, launcherProfileId: profileId })
     return profileId
   }
 
   const launch = async () => {
-    if (!selectedLauncherId || !activeProfileId) {
+    if (!currentModpack?.launcherId || !currentModpack?.launcherProfileId) {
       setError('Launcher o perfil no configurado')
       return
     }
@@ -47,9 +47,9 @@ export function useLauncher() {
 
     try {
       await window.api.launcher.launch({
-        launcherId: selectedLauncherId,
-        profileId: activeProfileId,
-        customPath: modpack?.launcherDataPath ?? undefined,
+        launcherId: currentModpack.launcherId,
+        profileId: currentModpack.launcherProfileId,
+        customPath: currentModpack.launcherDataPath ?? undefined,
       })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al lanzar el launcher')
@@ -59,13 +59,10 @@ export function useLauncher() {
   }
 
   return {
-    selectedLauncherId,
-    activeProfileId,
     launching,
     error,
     detectLaunchers,
     setupProfile,
     launch,
-    selectLauncher,
   }
 }

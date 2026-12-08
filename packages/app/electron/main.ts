@@ -1,5 +1,10 @@
-import { app, BrowserWindow, Menu } from 'electron'
+import * as dotenv from 'dotenv'
 import { join } from 'path'
+
+// Cargar variables de entorno lo antes posible
+dotenv.config({ path: join(__dirname, '../../.env') })
+
+import { app, BrowserWindow, Menu } from 'electron'
 import { GitHubAdapter } from './infrastructure/GitHubAdapter'
 import { FileSystemAdapter } from './infrastructure/FileSystemAdapter'
 import { LoggerService } from './infrastructure/LoggerService'
@@ -17,12 +22,9 @@ const githubAdapter = new GitHubAdapter()
 const fileSystemAdapter = new FileSystemAdapter()
 const logger = new LoggerService(app.getPath('userData'))
 
-// Interceptar consola para guardar en app.log
-logger.hookConsole()
-
 function registerIpcHandlers(): void {
   registerGithubIpcHandlers(githubAdapter)
-  registerModpackIpcHandlers(githubAdapter)
+  registerModpackIpcHandlers(githubAdapter, fileSystemAdapter)
   registerModSourceIpcHandlers()
   registerUpdateSystemIpcHandlers()
   registerLauncherIpcHandlers()
@@ -38,7 +40,7 @@ function createWindow(): void {
     minWidth: 800,
     minHeight: 600,
     webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
+      preload: join(__dirname, '../preload/preload.js'),
       sandbox: false,
       contextIsolation: true,
     },

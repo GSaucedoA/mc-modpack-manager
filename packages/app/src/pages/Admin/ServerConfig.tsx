@@ -19,42 +19,42 @@ export default function ServerConfig() {
   return (
     <div className="p-8 max-w-2xl mx-auto space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-white">Configuración del Servidor</h1>
+        <h1 className="text-2xl font-bold text-default">Configuración del Servidor</h1>
         <p className="text-muted text-sm mt-1">Conecta con Pelican o Pterodactyl para sincronizar mods automáticamente</p>
       </div>
 
       <div className="bg-surface border border-border rounded-xl p-6 space-y-6">
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-white">URL del Panel</label>
+            <label className="text-sm font-medium text-default">URL del Panel</label>
             <input
               type="url"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="https://panel.mi-servidor.com"
-              className="w-full px-3 py-2.5 rounded-lg bg-surface-2 border border-border text-white placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent transition-all"
+              className="w-full px-3 py-2.5 rounded-lg bg-surface-2 border border-border text-default placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent transition-all"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-white">API Key (Client)</label>
+            <label className="text-sm font-medium text-default">API Key (Client)</label>
             <input
               type="password"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder="ptlc_..."
-              className="w-full px-3 py-2.5 rounded-lg bg-surface-2 border border-border text-white placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent transition-all font-mono"
+              className="w-full px-3 py-2.5 rounded-lg bg-surface-2 border border-border text-default placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent transition-all font-mono"
             />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-white">ID del Servidor</label>
+            <label className="text-sm font-medium text-default">ID del Servidor</label>
             <input
               type="text"
               value={serverId}
               onChange={(e) => setServerId(e.target.value)}
               placeholder="ej: 1a2b3c4d"
-              className="w-full px-3 py-2.5 rounded-lg bg-surface-2 border border-border text-white placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent transition-all font-mono"
+              className="w-full px-3 py-2.5 rounded-lg bg-surface-2 border border-border text-default placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent transition-all font-mono"
             />
           </div>
         </div>

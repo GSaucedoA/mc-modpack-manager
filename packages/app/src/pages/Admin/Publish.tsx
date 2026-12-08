@@ -5,7 +5,7 @@ import Button from '../../shared/components/Button'
 
 export default function Publish() {
   const { draftManifest, isPublishing, setPublishing } = useAdminStore()
-  const { currentModpack, curseForgeApiKey, serverSyncSettings } = useModpackStore()
+  const { currentModpack, curseForgeApiKey, serverSyncSettings, applyUpdate } = useModpackStore()
 
   const [tag, setTag] = useState('')
   const [name, setName] = useState('')
@@ -23,7 +23,7 @@ export default function Publish() {
     setPublishStatus('Preparando manifest y calculando hashes...')
 
     try {
-      // 1. Publicar Release en GitHub (esto ahora calcula SHA256 reales en el main process)
+      // 1. Publicar Release en GitHub
       await window.api.admin.publishRelease({
         owner: currentModpack.repoOwner,
         repo: currentModpack.repoName,
@@ -54,6 +54,8 @@ export default function Publish() {
         })
       }
 
+      // Actualizar la versión local para que coincida con lo publicado
+      applyUpdate(tag)
       setSuccess(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al publicar')
@@ -65,57 +67,59 @@ export default function Publish() {
 
   if (success) {
     return (
-      <div className="p-8 max-w-2xl mx-auto text-center space-y-6">
+      <div className="p-8 max-w-2xl mx-auto text-center space-y-6 animate-fade-in">
         <div className="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mx-auto">
-           <svg className="w-8 h-8 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+           <svg className="w-8 h-8 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
              <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
            </svg>
         </div>
-        <h1 className="text-2xl font-bold text-white">¡Publicación Exitosa!</h1>
-        <p className="text-muted text-sm">La release {tag} ha sido publicada en GitHub con el nuevo manifiesto.</p>
-        <Button variant="primary" onClick={() => setSuccess(false)}>Nueva Publicación</Button>
+        <h1 className="text-2xl font-bold text-default">¡Publicación Exitosa!</h1>
+        <p className="text-muted text-sm">La release <span className="font-bold text-accent">{tag}</span> ha sido publicada en GitHub.</p>
+        <div className="pt-4">
+          <Button variant="primary" onClick={() => setSuccess(false)}>Nueva Publicación</Button>
+        </div>
       </div>
     )
   }
 
   return (
-    <div className="p-8 max-w-2xl mx-auto space-y-8">
+    <div className="p-8 max-w-2xl mx-auto space-y-8 animate-fade-in">
       <div>
-        <h1 className="text-2xl font-bold text-white">Publicar Release</h1>
+        <h1 className="text-2xl font-bold text-default">Publicar Release</h1>
         <p className="text-muted text-sm mt-1">Sube la versión actual del borrador a GitHub</p>
       </div>
 
       <div className="space-y-4">
         <div className="space-y-2">
-          <label className="text-sm font-medium text-white">Tag de Versión</label>
+          <label className="text-sm font-medium text-default">Tag de Versión</label>
           <input
             type="text"
             value={tag}
             onChange={(e) => setTag(e.target.value)}
             placeholder="ej: 1.0.1"
-            className="w-full px-3 py-2.5 rounded-lg bg-surface border border-border text-white placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
+            className="w-full px-3 py-2.5 rounded-lg bg-surface border border-border text-default placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
           />
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-white">Nombre de la Release</label>
+          <label className="text-sm font-medium text-default">Nombre de la Release</label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="ej: Update de Primavera"
-            className="w-full px-3 py-2.5 rounded-lg bg-surface border border-border text-white placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
+            className="w-full px-3 py-2.5 rounded-lg bg-surface border border-border text-default placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
           />
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-white">Descripción (Markdown)</label>
+          <label className="text-sm font-medium text-default">Descripción (Markdown)</label>
           <textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={5}
             placeholder="Describe los cambios..."
-            className="w-full px-3 py-2.5 rounded-lg bg-surface border border-border text-white placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all resize-none"
+            className="w-full px-3 py-2.5 rounded-lg bg-surface border border-border text-default placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all resize-none"
           />
         </div>
 
@@ -134,7 +138,7 @@ export default function Publish() {
                   </svg>
                 )}
               </div>
-              <span className="text-sm text-muted group-hover:text-white transition-colors">
+              <span className="text-sm text-muted group-hover:text-default transition-colors">
                 Sincronizar con servidor Pelican ({serverSyncSettings.serverId})
               </span>
             </label>
@@ -162,7 +166,7 @@ export default function Publish() {
         <Button 
           variant="primary" 
           size="lg" 
-          className="w-full"
+          className="w-full font-bold"
           disabled={!tag || !name || isPublishing || !draftManifest}
           onClick={handlePublish}
         >

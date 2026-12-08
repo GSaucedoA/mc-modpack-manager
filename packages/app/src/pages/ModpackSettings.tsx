@@ -1,22 +1,34 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useI18n } from '../shared/i18n'
 import { useModpackStore } from '../features/modpack/store'
+import { useLauncherStore } from '../features/launcher/store'
+import { useLauncher } from '../features/launcher/hooks/useLauncher'
 import Button from '../shared/components/Button'
 
 export default function ModpackSettings() {
   const { t } = useI18n()
-  const modpack = useModpackStore(s => s.currentModpack)
-  const reset = useModpackStore(s => s.resetOnboarding)
+  const { currentModpack, setCurrentModpack } = useModpackStore()
+  const { detected } = useLauncherStore()
+  const { detectLaunchers } = useLauncher()
   
   const [isBackingUp, setIsBackingUp] = useState(false)
   const [backupPath, setBackupPath] = useState<string | null>(null)
 
+  useEffect(() => {
+    detectLaunchers()
+  }, [])
+
+  const handleSelectLauncher = (launcherId: string) => {
+    if (!currentModpack) return
+    setCurrentModpack({ ...currentModpack, launcherId })
+  }
+
   const handleCreateBackup = async () => {
-    if (!modpack) return
+    if (!currentModpack) return
     setIsBackingUp(true)
     setBackupPath(null)
     try {
-      const path = await window.api.system.createBackup(modpack.instancePath)
+      const path = await window.api.system.createBackup(currentModpack.instancePath)
       setBackupPath(path)
     } catch (error) {
       alert('Error al crear el backup')
@@ -25,53 +37,90 @@ export default function ModpackSettings() {
     }
   }
 
-  return (
-    <div className="max-w-2xl mx-auto px-8 py-8">
-      <h1 className="text-2xl font-bold text-white mb-8">{t('modpackSettings.title')}</h1>
+  const handleRescan = async () => {
+    if (!currentModpack) return
+    setIsBackingUp(true) // Reutilizamos estado visual de carga
+    try {
+      const manifest = await window.api.modpack.scanLocalInstance(currentModpack.instancePath)
+      useAdminStore.getState().setDraftManifest(manifest)
+      alert('Se han detectado ' + manifest.mods.length + ' mods en la carpeta local.')
+    } catch (error) {
+      alert('Error al escanear la carpeta local.')
+    } finally {
+      setIsBackingUp(false)
+    }
+  }
 
-      {modpack ? (
+  return (
+    <div className="max-w-3xl mx-auto px-8 py-8 animate-fade-in">
+      <h1 className="text-2xl font-bold text-default mb-8">{t('modpackSettings.title')}</h1>
+
+      {currentModpack ? (
         <div className="space-y-6">
           {/* Info del modpack */}
           <div className="rounded-xl border border-border bg-surface divide-y divide-border">
-            <div className="flex items-center justify-between p-4">
-              <div>
-                <div className="text-xs text-muted mb-1">Nombre</div>
-                <div className="text-sm font-medium text-white">{modpack.name}</div>
-              </div>
-            </div>
-            <div className="flex items-center justify-between p-4">
-              <div>
-                <div className="text-xs text-muted mb-1">{t('modpackSettings.repoUrl')}</div>
-                <div className="text-sm font-mono text-white">
-                  github.com/{modpack.repoOwner}/{modpack.repoName}
-                </div>
-              </div>
-              <a
-                href={`https://github.com/${modpack.repoOwner}/${modpack.repoName}`}
-                target="_blank"
-                rel="noreferrer"
-                className="text-muted hover:text-white transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-                </svg>
-              </a>
+            <div className="p-4">
+              <div className="text-xs text-muted mb-1">Nombre</div>
+              <div className="text-sm font-medium text-default">{currentModpack.name}</div>
             </div>
             <div className="p-4">
               <div className="text-xs text-muted mb-1">Ruta de la instancia</div>
-              <div className="text-sm font-mono text-white break-all">{modpack.instancePath}</div>
+              <div className="text-sm font-mono text-default break-all">{currentModpack.instancePath}</div>
             </div>
-            <div className="p-4">
-              <div className="text-xs text-muted mb-1">Versión instalada</div>
-              <div className="text-sm font-mono text-white">{modpack.currentPackVersion}</div>
+          </div>
+
+          {/* Selector de Launcher (Específico por Pack) */}
+          <div className="rounded-xl border border-border bg-surface p-4 space-y-4">
+            <div>
+              <div className="text-sm font-medium text-default">Launcher para este Pack</div>
+              <div className="text-xs text-muted mt-0.5">Selecciona con qué launcher quieres abrir este modpack</div>
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {detected.map(launcher => (
+                <button
+                  key={launcher.id}
+                  onClick={() => handleSelectLauncher(launcher.id)}
+                  className={`flex items-center gap-3 p-3 rounded-xl border transition-all ${
+                    currentModpack.launcherId === launcher.id
+                      ? 'border-accent bg-accent/5'
+                      : 'border-border bg-surface-2 hover:border-accent/40'
+                  }`}
+                >
+                  <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${currentModpack.launcherId === launcher.id ? 'border-accent' : 'border-muted'}`}>
+                    {currentModpack.launcherId === launcher.id && <div className="w-2 h-2 rounded-full bg-accent" />}
+                  </div>
+                  <div className="min-w-0 text-left">
+                    <div className="text-xs font-bold text-default truncate">{launcher.displayName}</div>
+                    <div className="text-[10px] text-muted truncate">{launcher.id}</div>
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
 
           {/* Gestión de Archivos */}
-          <div className="rounded-xl border border-border bg-surface p-4 space-y-4">
-            <div className="flex items-start justify-between gap-6">
+          <div className="rounded-xl border border-border bg-surface p-4 space-y-6 divide-y divide-border">
+            <div className="flex items-start justify-between gap-6 pb-4">
               <div className="flex-1">
-                <div className="text-sm font-medium text-white">Backup de Seguridad</div>
+                <div className="text-sm font-bold text-default">Sincronización Local</div>
+                <div className="text-xs text-muted mt-0.5 leading-relaxed">
+                  Escanea tu carpeta de Minecraft para detectar mods añadidos o eliminados manualmente.
+                </div>
+              </div>
+              <Button 
+                variant="secondary" 
+                size="sm" 
+                onClick={handleRescan}
+                disabled={isBackingUp}
+              >
+                Buscar cambios...
+              </Button>
+            </div>
+
+            <div className="flex items-start justify-between gap-6 pt-6">
+              <div className="flex-1">
+                <div className="text-sm font-bold text-default">Backup de Seguridad</div>
                 <div className="text-xs text-muted mt-0.5 leading-relaxed">
                   Crea una copia comprimida de toda la carpeta de la instancia (mundos, opciones, capturas, etc).
                 </div>

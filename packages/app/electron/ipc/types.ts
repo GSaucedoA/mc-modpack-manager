@@ -17,6 +17,7 @@ export const IPC = {
     CONNECT_REPO: 'modpack:connect-repo',
     INSTALL: 'modpack:install',
     APPLY_MIGRATIONS: 'modpack:apply-migrations',
+    SCAN_LOCAL: 'modpack:scan-local',
   },
   MOD_SOURCE: {
     SEARCH: 'mod-source:search',
@@ -217,6 +218,7 @@ export interface ElectronApi {
     connectRepo: (params: ConnectRepoParams) => Promise<RepoResult>
     install: (params: InstallModpackParams) => Promise<InstallModpackResult>
     applyMigrations: (params: ApplyMigrationsParams) => Promise<ApplyMigrationsResult>
+    scanLocalInstance: (instancePath: string) => Promise<ManifestVersion>
   }
   modSource: {
     search: (params: ModSourceSearchParams) => Promise<ModSearchResult[]>

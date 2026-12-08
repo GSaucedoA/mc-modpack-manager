@@ -17,6 +17,8 @@ import type {
 
 const api: ElectronApi = {
   github: {
+    login: () => 
+      ipcRenderer.invoke(IPC.GITHUB.LOGIN),
     validatePat: (pat: string) =>
       ipcRenderer.invoke(IPC.GITHUB.VALIDATE_PAT, pat),
     getUser: (pat: string) =>
@@ -39,6 +41,8 @@ const api: ElectronApi = {
       ipcRenderer.invoke(IPC.MODPACK.INSTALL, params),
     applyMigrations: (params: ApplyMigrationsParams) =>
       ipcRenderer.invoke(IPC.MODPACK.APPLY_MIGRATIONS, params),
+    scanLocalInstance: (instancePath: string) =>
+      ipcRenderer.invoke(IPC.MODPACK.SCAN_LOCAL, instancePath),
   },
   modSource: {
     search: (params: ModSourceSearchParams) =>
@@ -61,13 +65,33 @@ const api: ElectronApi = {
   system: {
     selectFolder: () =>
       ipcRenderer.invoke(IPC.SYSTEM.SELECT_FOLDER),
+    selectFile: (filters) =>
+      ipcRenderer.invoke(IPC.SYSTEM.SELECT_FILE, filters),
+    getFileHash: (filePath) =>
+      ipcRenderer.invoke(IPC.SYSTEM.GET_FILE_HASH, filePath),
+    getAppVersion: () =>
+      ipcRenderer.invoke(IPC.SYSTEM.GET_APP_VERSION),
+    exportDiagnostics: () =>
+      ipcRenderer.invoke(IPC.SYSTEM.EXPORT_DIAGNOSTICS),
+    detectJava: () =>
+      ipcRenderer.invoke(IPC.SYSTEM.DETECT_JAVA),
+    createBackup: (instancePath) =>
+      ipcRenderer.invoke(IPC.SYSTEM.CREATE_BACKUP, instancePath),
+  },
+  appUpdate: {
+    check: () =>
+      ipcRenderer.invoke(IPC.APP_UPDATE.CHECK),
+    download: () =>
+      ipcRenderer.invoke(IPC.APP_UPDATE.DOWNLOAD),
+    install: () =>
+      ipcRenderer.invoke(IPC.APP_UPDATE.INSTALL),
   },
   admin: {
-    publishRelease: (params: { manifest: any }) =>
+    publishRelease: (params) =>
       ipcRenderer.invoke(IPC.ADMIN.PUBLISH_RELEASE, params),
-    generateServerMods: (params: { manifest: any; curseForgeApiKey?: string }) =>
+    generateServerMods: (params) =>
       ipcRenderer.invoke(IPC.ADMIN.GENERATE_SERVER_MODS, params),
-    syncToServer: (params: { zipPath: string; serverUrl: string; apiKey: string }) =>
+    syncToServer: (params) =>
       ipcRenderer.invoke(IPC.ADMIN.SYNC_TO_SERVER, params),
   },
 }

@@ -2,6 +2,10 @@ export interface ManifestMod {
   filename: string
   sourceId: string
   versionId: string
+  /** Versión amigable para mostrar al usuario (ej: 4.1.4) */
+  versionDisplay?: string
+  /** Si es true, este mod no se actualizará automáticamente */
+  pinned?: boolean
   source: 'curseforge' | 'modrinth' | 'local'
   side: 'client' | 'server' | 'both'
   sha256: string
