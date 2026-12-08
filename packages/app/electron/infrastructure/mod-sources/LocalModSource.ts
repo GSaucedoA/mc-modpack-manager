@@ -1,6 +1,7 @@
 import { createHash } from 'crypto'
 import { readFile, stat, copyFile } from 'fs/promises'
 import { join, basename } from 'path'
+import { pathToFileURL, fileURLToPath } from 'url'
 import type { ModSource, ModSearchResult, ModVersion } from '@mc-modpack-manager/shared'
 
 /**
@@ -75,12 +76,11 @@ export async function computeSha256(filePath: string): Promise<string> {
   return createHash('sha256').update(buffer).digest('hex')
 }
 
+// Las de Node respetan la "/" inicial en Unix y la letra de unidad en Windows
 function pathToFileUrl(filePath: string): string {
-  // Normaliza separadores en Windows
-  const normalized = filePath.replace(/\\/g, '/')
-  return normalized.startsWith('/') ? `file://${normalized}` : `file:///${normalized}`
+  return pathToFileURL(filePath).href
 }
 
 function fileUrlToPath(fileUrl: string): string {
-  return decodeURIComponent(fileUrl.replace(/^file:\/\/\/?/, ''))
+  return fileURLToPath(fileUrl)
 }
