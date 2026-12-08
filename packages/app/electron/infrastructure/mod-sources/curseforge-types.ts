@@ -11,6 +11,13 @@ export interface CurseForgeMod {
   summary: string
   logo: CurseForgeLogo | null
   latestFilesIndexes: CurseForgeFileIndex[]
+  links?: { websiteUrl: string | null }
+  /** false: el autor no permite que terceros descarguen sus archivos por la API */
+  allowModDistribution?: boolean | null
+}
+
+export interface CurseForgeModResponse {
+  data: CurseForgeMod
 }
 
 export interface CurseForgeLogo {
@@ -41,7 +48,8 @@ export interface CurseForgeFile {
   fileName: string
   fileDate: string
   fileLength: number
-  downloadUrl: string
+  /** null cuando el autor desactivó la distribución por API */
+  downloadUrl: string | null
   hashes: CurseForgeHash[]
   dependencies: CurseForgeDependency[]
   gameVersions: string[]

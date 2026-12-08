@@ -7,6 +7,7 @@ import { InstallModpackUseCase } from '../application/InstallModpackUseCase'
 import type { DownloaderPort } from '../application/InstallModpackUseCase'
 import { ApplyMigrationsUseCase } from '../application/ApplyMigrationsUseCase'
 import { buildModUrlResolver } from '../application/ModUrlResolver'
+import { InstalledPackStore } from '../infrastructure/instance/InstalledPackStore'
 import type { FileMigration } from '@mc-modpack-manager/shared'
 import { IPC } from './types'
 import type {
@@ -19,6 +20,7 @@ import type {
 // ─── Singletons ───────────────────────────────────────────────────────────────
 
 const fs = new FileSystemAdapter()
+const installedPacks = new InstalledPackStore()
 
 const migrations = new Map<string, FileMigration>()
 migrations.set('journeymap', new JourneyMapMigration())
@@ -30,7 +32,7 @@ migrations.set('generic-delete', new GenericDeleteMigration())
 const downloader: DownloaderPort = {
   download: (url, destPath, onProgress) =>
     fs.downloadFile(url, destPath, { ...(onProgress ? { onProgress } : {}) }),
-  fileMatchesSha256: (filePath, sha256) => fs.fileMatchesSha256(filePath, sha256),
+  fileMatchesSha256: (filePath, hash) => fs.fileMatchesHash(filePath, hash),
 }
 
 // ─── Registro de handlers ─────────────────────────────────────────────────────
@@ -42,10 +44,13 @@ export function registerUpdateSystemIpcHandlers(): void {
       // TODO: Pasar curseForgeApiKey si se agrega a params en el futuro
       const resolver = buildModUrlResolver(undefined)
       const useCase = new InstallModpackUseCase(fs, resolver, downloader)
-      return useCase.execute({
+      const result = await useCase.execute({
         manifest: params.manifest,
         instancePath: params.instancePath,
       })
+      // El lanzador lee de aquí qué versión de Minecraft y loader tiene la instancia
+      await installedPacks.writeFromManifest(params.instancePath, params.manifest)
+      return result
     },
   )
 

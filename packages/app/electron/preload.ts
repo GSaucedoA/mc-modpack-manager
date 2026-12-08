@@ -13,7 +13,16 @@ import type {
   ListProfilesParams,
   CreateOrUpdateProfileParams,
   LaunchParams,
+  LaunchGameIpcParams,
+  ListGameVersionsIpcParams,
+  ListLoaderVersionsIpcParams,
 } from './ipc/types'
+
+function subscribe<T>(channel: string, callback: (event: T) => void): () => void {
+  const listener = (_: Electron.IpcRendererEvent, payload: T): void => callback(payload)
+  ipcRenderer.on(channel, listener)
+  return () => ipcRenderer.removeListener(channel, listener)
+}
 
 const api: ElectronApi = {
   github: {
@@ -77,6 +86,25 @@ const api: ElectronApi = {
       ipcRenderer.invoke(IPC.SYSTEM.DETECT_JAVA),
     createBackup: (instancePath) =>
       ipcRenderer.invoke(IPC.SYSTEM.CREATE_BACKUP, instancePath),
+    openExternal: (url) =>
+      ipcRenderer.invoke(IPC.SYSTEM.OPEN_EXTERNAL, url),
+    openFolder: (folderPath) =>
+      ipcRenderer.invoke(IPC.SYSTEM.OPEN_FOLDER, folderPath),
+  },
+  versions: {
+    listLoaders: () =>
+      ipcRenderer.invoke(IPC.VERSIONS.LIST_LOADERS),
+    listGame: (params: ListGameVersionsIpcParams) =>
+      ipcRenderer.invoke(IPC.VERSIONS.LIST_GAME, params),
+    listLoaderVersions: (params: ListLoaderVersionsIpcParams) =>
+      ipcRenderer.invoke(IPC.VERSIONS.LIST_LOADER_VERSIONS, params),
+  },
+  game: {
+    launch: (params: LaunchGameIpcParams) =>
+      ipcRenderer.invoke(IPC.GAME.LAUNCH, params),
+    onStage: callback => subscribe(IPC.GAME.STAGE, callback),
+    onLog: callback => subscribe(IPC.GAME.LOG, callback),
+    onExit: callback => subscribe(IPC.GAME.EXIT, callback),
   },
   appUpdate: {
     check: () =>

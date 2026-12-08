@@ -16,7 +16,7 @@ vi.mock('../infrastructure/mod-sources/CurseForgeModSource', () => ({
 }))
 
 // 3. Importar el componente bajo prueba
-import { buildModUrlResolver } from './ModUrlResolver'
+import { buildModUrlResolver, ManualDownloadRequiredError } from './ModUrlResolver'
 import { CurseForgeModSource } from '../infrastructure/mod-sources/CurseForgeModSource'
 
 describe('ModUrlResolver', () => {
@@ -59,6 +59,32 @@ describe('ModUrlResolver', () => {
     const url = await resolver.getDownloadUrl(mod)
     expect(url).toBe('http://cf.test/mod.jar')
     expect(CurseForgeModSource).toHaveBeenCalledWith('fake-api-key')
+  })
+
+  it('should use the CurseForge link saved at publish time without an apiKey', async () => {
+    const resolver = buildModUrlResolver()
+    const mod: any = { source: 'curseforge', sourceId: '123', versionId: '456', filename: 'a.jar', downloadUrl: 'https://edge.forgecdn.net/files/456/a.jar' }
+
+    expect(await resolver.getDownloadUrl(mod)).toBe('https://edge.forgecdn.net/files/456/a.jar')
+    expect(CurseForgeModSource).not.toHaveBeenCalled()
+  })
+
+  it('should ask for a manual download when the author blocks API downloads', async () => {
+    const resolver = buildModUrlResolver()
+    const mod: any = { source: 'curseforge', sourceId: '123', versionId: '456', filename: 'a.jar', manualDownloadPage: 'https://www.curseforge.com/x/files/456' }
+
+    const error = await resolver.getDownloadUrl(mod).catch(e => e)
+
+    expect(error).toBeInstanceOf(ManualDownloadRequiredError)
+    expect(error.pageUrl).toBe('https://www.curseforge.com/x/files/456')
+  })
+
+  it('should detect blocked downloads when resolving through the API', async () => {
+    mocks.curseforge.resolve.mockResolvedValue({ downloadUrl: '', manualDownloadPage: 'https://www.curseforge.com/x/files/456' })
+    const resolver = buildModUrlResolver('fake-api-key')
+    const mod: any = { source: 'curseforge', sourceId: '123', versionId: '456', filename: 'a.jar' }
+
+    await expect(resolver.getDownloadUrl(mod)).rejects.toBeInstanceOf(ManualDownloadRequiredError)
   })
 
   it('should throw error if CurseForge mod requested but no apiKey provided', async () => {

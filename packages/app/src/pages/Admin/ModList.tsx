@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAdminStore } from '../../features/admin/store'
 import { useModpackStore } from '../../features/modpack/store'
 import Button from '../../shared/components/Button'
+import GameVersionPicker from '../../features/versions/components/GameVersionPicker'
+import type { GameTargetValue } from '../../features/versions/types'
 import type { ModVersion } from '@mc-modpack-manager/shared'
 
 export default function ModList() {
@@ -21,8 +23,9 @@ export default function ModList() {
       setDraftManifest({
         packVersion: '1.0.0',
         packName: currentModpack?.name || 'Mi Modpack',
-        gameVersion: '1.20.1',
-        loader: { id: 'neoforge', version: '20.1.0' },
+        // Se completan con la versión más reciente desde el selector de versión
+        gameVersion: '',
+        loader: { id: 'neoforge', version: '' },
         serverIp: '',
         changelog: '',
         minimumAppVersion: '0.1.0',
@@ -95,6 +98,17 @@ export default function ModList() {
     alert('Se han actualizado todos los mods disponibles.')
   }
 
+  const target = useMemo<GameTargetValue | null>(
+    () => (draftManifest ? { gameVersion: draftManifest.gameVersion, loader: draftManifest.loader } : null),
+    [draftManifest],
+  )
+
+  const handleTargetChange = useCallback((next: GameTargetValue) => {
+    const current = useAdminStore.getState().draftManifest
+    if (!current) return
+    setDraftManifest({ ...current, gameVersion: next.gameVersion, loader: next.loader })
+  }, [setDraftManifest])
+
   const filteredMods = draftManifest?.mods.filter(m => 
     m.filename.toLowerCase().includes(searchQuery.toLowerCase()) ||
     m.versionDisplay?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -138,6 +152,23 @@ export default function ModList() {
           </Button>
         </div>
       </div>
+
+      {target && (
+        <section className="rounded-xl border border-border bg-surface p-4 space-y-3">
+          <div>
+            <h2 className="text-sm font-bold text-default">Versión del juego</h2>
+            <p className="text-xs text-muted mt-0.5">
+              Los jugadores instalarán exactamente esta versión de Minecraft y del loader al actualizar.
+            </p>
+          </div>
+          <GameVersionPicker value={target} onChange={handleTargetChange} />
+          {draftManifest.mods.length > 0 && (
+            <p className="text-xs text-warning">
+              Si cambias la versión de Minecraft, algunos mods pueden dejar de ser compatibles. Revísalos antes de publicar.
+            </p>
+          )}
+        </section>
+      )}
 
       <div className="relative">
         <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor">

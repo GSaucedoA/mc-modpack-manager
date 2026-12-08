@@ -4,6 +4,10 @@ import { useModpackStore } from '../features/modpack/store'
 import { useModpackUpdate } from '../features/modpack/hooks/useModpackUpdate'
 import { useLauncher } from '../features/launcher/hooks/useLauncher'
 import { useAppUpdateStore } from '../features/app-update/store'
+import { useGame, STAGE_LABELS } from '../features/game/hooks/useGame'
+import { useGameStore, type GameStatus } from '../features/game/store'
+import { usePackInstall, type ManualDownload, type PackInstallState } from '../features/modpack/hooks/usePackInstall'
+import { join } from '../shared/utils/path'
 import Button from '../shared/components/Button'
 
 // Importamos los componentes de las pestañas
@@ -18,7 +22,10 @@ export default function Home() {
   const { t } = useI18n()
   const { currentModpack, githubPat } = useModpackStore()
   const { updateStatus, checkForUpdate } = useModpackUpdate()
-  const { launching, launch } = useLauncher()
+  const { launching: externalLaunching, launch: launchExternal } = useLauncher()
+  const game = useGame(currentModpack?.instancePath)
+  const javaMode = useGameStore(s => s.settings.javaMode)
+  const packInstall = usePackInstall()
   const { status: appStatus, downloadAppUpdate, installAppUpdate, checkForAppUpdate } = useAppUpdateStore()
   
   const [activeTab, setActiveTab] = useState<TabId>('mods')
@@ -46,7 +53,8 @@ export default function Home() {
   const appUpdateRequired = updateStatus.state === 'app-update-required'
 
   const javaWarning = (() => {
-    if (!javaInfo) return null
+    // En modo automático la app descarga el Java correcto: no hay nada que advertir
+    if (javaMode === 'auto' || !javaInfo) return null
     if (!javaInfo.valid) return 'No se detectó Java en el sistema. Asegúrate de instalar Java 17 o 21.'
     
     const gameVersion = updateStatus.state === 'update-available' || updateStatus.state === 'up-to-date' 
@@ -94,26 +102,62 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <Button
-              variant="primary"
-              size="lg"
-              className="px-8 h-12 rounded-xl shadow-lg shadow-accent/20"
-              disabled={launching || !currentModpack?.launcherId || appUpdateRequired}
-              onClick={launch}
-            >
-              {launching ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                  <path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />
-                </svg>
-              )}
-              {launching ? 'Abriendo...' : 'Jugar'}
-            </Button>
+          <div className="flex flex-col items-end gap-2">
+            {updateStatus.state === 'update-available' ? (
+              // No se puede jugar con una versión vieja: el servidor rechazaría la conexión
+              <Button
+                variant="primary"
+                size="lg"
+                className="px-8 h-12 rounded-xl shadow-lg shadow-accent/20 min-w-[200px]"
+                disabled={packInstall.installState.state === 'installing' || appUpdateRequired}
+                onClick={packInstall.install}
+              >
+                {packInstall.installState.state === 'installing' && (
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                )}
+                {packInstall.installState.state === 'installing'
+                  ? 'Actualizando…'
+                  : `Actualizar a v${updateStatus.latestVersion}`}
+              </Button>
+            ) : (
+              <Button
+                variant="primary"
+                size="lg"
+                className="px-8 h-12 rounded-xl shadow-lg shadow-accent/20 min-w-[200px]"
+                disabled={game.busy || appUpdateRequired}
+                onClick={game.launch}
+              >
+                {game.status.state === 'preparing' ? (
+                  <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                    <path d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />
+                  </svg>
+                )}
+                {playButtonLabel(game.status)}
+              </Button>
+            )}
+            {currentModpack.launcherId && (
+              <button
+                onClick={launchExternal}
+                disabled={externalLaunching}
+                className="text-xs text-muted hover:text-default underline disabled:opacity-50"
+                title="El launcher externo no comprueba la versión del pack antes de jugar"
+              >
+                Abrir con launcher externo
+              </button>
+            )}
           </div>
         </div>
       </div>
+
+      <GameStatusBanner status={game.status} onDismiss={game.dismiss} />
+      <PackInstallBanner
+        installState={packInstall.installState}
+        modsFolder={join(currentModpack.instancePath, 'mods')}
+        onRetry={packInstall.install}
+        onDismiss={packInstall.dismiss}
+      />
 
       {/* 2. Barra de Pestañas (Tabs) */}
       <div className="px-8 bg-surface border-b border-border shrink-0">
@@ -145,6 +189,91 @@ export default function Home() {
           ⚠️ {javaWarning} — <a href="https://adoptium.net/" target="_blank" rel="noreferrer" className="underline hover:no-underline">Descargar Java</a>
         </div>
       )}
+    </div>
+  )
+}
+
+function playButtonLabel(status: GameStatus): string {
+  if (status.state === 'preparing') return status.stage ? STAGE_LABELS[status.stage] : 'Comprobando…'
+  if (status.state === 'running') return 'Jugando'
+  return 'Jugar'
+}
+
+function GameStatusBanner({ status, onDismiss }: { status: GameStatus; onDismiss: () => void }) {
+  if (status.state !== 'error' && status.state !== 'crashed') return null
+
+  const title = status.state === 'error'
+    ? 'No se pudo abrir Minecraft'
+    : `Minecraft se cerró inesperadamente${status.code !== null ? ` (código ${status.code})` : ''}`
+
+  return (
+    <div role="alert" className="px-8 py-3 bg-danger/10 border-b border-danger/20 shrink-0">
+      <div className="max-w-6xl mx-auto flex items-start justify-between gap-6">
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-bold text-danger">{title}</div>
+          {status.state === 'error' && <div className="text-xs text-default mt-0.5">{status.message}</div>}
+          {status.state === 'crashed' && status.lastLines.length > 0 && (
+            <details className="mt-1">
+              <summary className="text-xs text-muted cursor-pointer">Ver las últimas líneas del log</summary>
+              <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-surface-2 border border-border p-3 text-[11px] leading-relaxed text-default whitespace-pre-wrap">
+                {status.lastLines.join('\n')}
+              </pre>
+            </details>
+          )}
+        </div>
+        <Button variant="ghost" size="sm" onClick={onDismiss}>Cerrar</Button>
+      </div>
+    </div>
+  )
+}
+
+function PackInstallBanner({ installState, modsFolder, onRetry, onDismiss }: {
+  installState: PackInstallState
+  modsFolder: string
+  onRetry: () => void
+  onDismiss: () => void
+}) {
+  if (installState.state === 'error') {
+    return (
+      <div role="alert" className="px-8 py-3 bg-danger/10 border-b border-danger/20 shrink-0">
+        <div className="max-w-6xl mx-auto flex items-start justify-between gap-6">
+          <div>
+            <div className="text-sm font-bold text-danger">No se pudo actualizar el pack</div>
+            <div className="text-xs text-default mt-0.5">{installState.message}</div>
+          </div>
+          <Button variant="ghost" size="sm" onClick={onDismiss}>Cerrar</Button>
+        </div>
+      </div>
+    )
+  }
+  if (installState.state !== 'needs-manual') return null
+
+  return (
+    <div role="alert" className="px-8 py-4 bg-warning/10 border-b border-warning/20 shrink-0">
+      <div className="max-w-6xl mx-auto space-y-3">
+        <div>
+          <div className="text-sm font-bold text-default">Faltan {installState.mods.length} mods por descargar a mano</div>
+          <div className="text-xs text-muted mt-0.5">
+            Sus autores no permiten descargas automáticas. Descárgalos, cópialos en la carpeta de mods y vuelve a actualizar.
+          </div>
+        </div>
+        <ul className="space-y-1.5">
+          {installState.mods.map((mod: ManualDownload) => (
+            <li key={mod.filename} className="flex items-center justify-between gap-4 text-sm">
+              <code className="font-mono text-xs text-default truncate">{mod.filename}</code>
+              <Button variant="secondary" size="sm" onClick={() => window.api.system.openExternal(mod.pageUrl)}>
+                Descargar
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <div className="flex gap-2">
+          <Button variant="secondary" size="sm" onClick={() => window.api.system.openFolder(modsFolder)}>
+            Abrir carpeta de mods
+          </Button>
+          <Button variant="primary" size="sm" onClick={onRetry}>Ya los copié, actualizar</Button>
+        </div>
+      </div>
     </div>
   )
 }

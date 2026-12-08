@@ -1,4 +1,4 @@
-import type { ManifestVersion, ModSearchResult, ModVersion } from '@mc-modpack-manager/shared'
+import type { LaunchSettings, ManifestVersion, ModLoaderVersion, ModSearchResult, ModVersion } from '@mc-modpack-manager/shared'
 
 // ─── Canales IPC ──────────────────────────────────────────────────────────────
 
@@ -38,11 +38,25 @@ export const IPC = {
     EXPORT_DIAGNOSTICS: 'system:export-diagnostics',
     DETECT_JAVA: 'system:detect-java',
     CREATE_BACKUP: 'system:create-backup',
+    OPEN_EXTERNAL: 'system:open-external',
+    OPEN_FOLDER: 'system:open-folder',
   },
   ADMIN: {
     PUBLISH_RELEASE: 'admin:publish-release',
     GENERATE_SERVER_MODS: 'admin:generate-server-mods',
     SYNC_TO_SERVER: 'admin:sync-to-server',
+  },
+  VERSIONS: {
+    LIST_LOADERS: 'versions:list-loaders',
+    LIST_GAME: 'versions:list-game',
+    LIST_LOADER_VERSIONS: 'versions:list-loader-versions',
+  },
+  GAME: {
+    LAUNCH: 'game:launch',
+    /** Eventos main → renderer */
+    STAGE: 'game:stage',
+    LOG: 'game:log',
+    EXIT: 'game:exit',
   },
   APP_UPDATE: {
     CHECK: 'app-update:check',
@@ -186,6 +200,8 @@ export interface InstallModpackResult {
   installed: string[]
   removed: string[]
   skipped: string[]
+  /** Mods que hay que descargar a mano (el autor bloquea las descargas por API) */
+  manual: Array<{ filename: string; pageUrl: string }>
 }
 
 export interface ApplyMigrationsParams {
@@ -199,6 +215,57 @@ export interface ApplyMigrationsResult {
   applied: string[]
   skipped: string[]
   failed: Array<{ id: string; error: string }>
+}
+
+// ─── Versiones ────────────────────────────────────────────────────────────────
+
+export interface ListGameVersionsIpcParams {
+  loaderId: string
+  includeSnapshots: boolean
+}
+
+export interface ListLoaderVersionsIpcParams {
+  loaderId: string
+  gameVersion: string
+}
+
+// ─── Juego ────────────────────────────────────────────────────────────────────
+
+export type GameLaunchStage = 'minecraft' | 'java' | 'loader' | 'libraries' | 'account' | 'launching'
+
+export interface LaunchGameIpcParams {
+  instancePath: string
+  settings: LaunchSettings
+  joinServer: boolean
+}
+
+export type LaunchGameErrorCode =
+  | 'pack-not-installed'
+  | 'loader-unsupported'
+  | 'account-required'
+  | 'already-running'
+  | 'java-unavailable'
+  | 'unknown'
+
+export type LaunchGameIpcResult =
+  | { ok: true; pid: number }
+  | { ok: false; code: LaunchGameErrorCode; message: string }
+
+export interface GameStageEvent {
+  instancePath: string
+  stage: GameLaunchStage
+}
+
+export interface GameLogEvent {
+  instancePath: string
+  lines: string[]
+}
+
+export interface GameExitEvent {
+  instancePath: string
+  code: number | null
+  /** Últimas líneas del log, para explicar un cierre inesperado */
+  lastLines: string[]
 }
 
 // ─── Tipo del API expuesto al renderer ────────────────────────────────────────
@@ -239,6 +306,9 @@ export interface ElectronApi {
     exportDiagnostics: () => Promise<boolean>
     detectJava: () => Promise<JavaInfo>
     createBackup: (instancePath: string) => Promise<string | null>
+    /** Solo abre enlaces https en el navegador del sistema */
+    openExternal: (url: string) => Promise<void>
+    openFolder: (folderPath: string) => Promise<void>
   }
   admin: {
     publishRelease: (params: { 
@@ -256,6 +326,18 @@ export interface ElectronApi {
       apiKey: string;
       serverId: string;
     }) => Promise<void>
+  }
+  versions: {
+    listLoaders: () => Promise<Array<{ id: string; displayName: string }>>
+    listGame: (params: ListGameVersionsIpcParams) => Promise<Array<{ id: string; type: 'release' | 'snapshot' | 'old'; releaseTime: string }>>
+    listLoaderVersions: (params: ListLoaderVersionsIpcParams) => Promise<ModLoaderVersion[]>
+  }
+  game: {
+    launch: (params: LaunchGameIpcParams) => Promise<LaunchGameIpcResult>
+    /** Cada suscripción devuelve la función para cancelarla */
+    onStage: (callback: (event: GameStageEvent) => void) => () => void
+    onLog: (callback: (event: GameLogEvent) => void) => () => void
+    onExit: (callback: (event: GameExitEvent) => void) => () => void
   }
   appUpdate: {
     check: () => Promise<AppUpdateInfo | null>

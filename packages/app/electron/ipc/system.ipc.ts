@@ -1,4 +1,5 @@
-import { ipcMain, dialog, app } from 'electron'
+import { ipcMain, dialog, app, shell } from 'electron'
+import { mkdir } from 'fs/promises'
 import { IPC } from './types'
 import { LoggerService } from '../infrastructure/LoggerService'
 import { ExportDiagnosticsUseCase } from '../application/ExportDiagnosticsUseCase'
@@ -65,6 +66,18 @@ export function registerSystemIpcHandlers(logger: LoggerService, fs: FileSystemA
   ipcMain.handle(IPC.SYSTEM.DETECT_JAVA, async () => {
     const detector = new JavaDetector()
     return detector.detect()
+  })
+
+  ipcMain.handle(IPC.SYSTEM.OPEN_EXTERNAL, async (_, url: string) => {
+    // Evita que el renderer abra file:// u otros esquemas con el navegador del sistema
+    if (new URL(url).protocol !== 'https:') throw new Error(`URL no permitida: ${url}`)
+    await shell.openExternal(url)
+  })
+
+  ipcMain.handle(IPC.SYSTEM.OPEN_FOLDER, async (_, folderPath: string) => {
+    await mkdir(folderPath, { recursive: true })
+    const error = await shell.openPath(folderPath)
+    if (error) throw new Error(error)
   })
 
   ipcMain.handle(IPC.SYSTEM.CREATE_BACKUP, async (_, instancePath) => {

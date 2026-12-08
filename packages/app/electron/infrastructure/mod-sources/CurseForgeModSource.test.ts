@@ -20,7 +20,7 @@ function makeFile(fileId: number, modId: number) {
     downloadUrl: `https://edge.forgecdn.net/files/${fileId}/mod.jar`,
     hashes: [
       { value: 'sha1value', algo: 1 as const },
-      { value: 'sha256value', algo: 2 as const },
+      { value: 'md5value', algo: 2 as const },
     ],
     dependencies: [],
     gameVersions: ['1.21.1', 'NeoForge'],
@@ -93,17 +93,29 @@ describe('CurseForgeModSource', () => {
 
       expect(version.versionId).toBe('4505697')
       expect(version.name).toBe('mod-4505697.jar')
-      expect(version.sha256).toBe('sha256value') // algo=2
       expect(version.fileSize).toBe(4096)
       expect(version.downloadUrl).toContain('4505697')
+      expect(version.manualDownloadPage).toBeUndefined()
     })
 
-    it('usa SHA1 como fallback si no hay SHA256 (algo=2)', async () => {
-      const file = { ...makeFile(100, 200), hashes: [{ value: 'sha1only', algo: 1 as const }] }
-      mockGet.mockResolvedValue({ data: { data: file } })
+    it('usa el SHA1 y nunca el MD5 (algo=2) como hash', async () => {
+      mockGet.mockResolvedValue({ data: { data: makeFile(100, 200) } })
 
       const version = await source.resolve('200', '100')
-      expect(version.sha256).toBe('sha1only')
+      expect(version.sha256).toBe('sha1value')
+    })
+
+    it('apunta a la página del archivo si el autor no permite descargas por API', async () => {
+      const file = { ...makeFile(100, 200), downloadUrl: null }
+      mockGet
+        .mockResolvedValueOnce({ data: { data: file } })
+        .mockResolvedValueOnce({ data: { data: { id: 200, links: { websiteUrl: 'https://www.curseforge.com/minecraft/mc-mods/optifine/' } } } })
+
+      const version = await source.resolve('200', '100')
+
+      expect(version.downloadUrl).toBe('')
+      expect(version.manualDownloadPage).toBe('https://www.curseforge.com/minecraft/mc-mods/optifine/files/100')
+      expect(mockGet).toHaveBeenLastCalledWith('/mods/200')
     })
 
     it('mapea dependencias required (relationType=3) y optional (relationType=2)', async () => {

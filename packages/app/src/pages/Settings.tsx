@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useI18n } from '../shared/i18n'
 import { useModpackStore } from '../features/modpack/store'
 import Button from '../shared/components/Button'
+import GameSettingsSection from '../features/game/components/GameSettingsSection'
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -102,6 +103,11 @@ export default function Settings() {
             </div>
           </SettingRow>
         </div>
+      </div>
+
+      <div className="mb-8">
+        <SectionTitle>Juego y rendimiento</SectionTitle>
+        <GameSettingsSection />
       </div>
 
       {/* Cuentas y APIs */}

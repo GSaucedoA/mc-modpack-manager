@@ -1,7 +1,9 @@
 import { join } from 'path'
 import type { ManifestVersion, ManifestMod } from '@mc-modpack-manager/shared'
 import type { FileSystemAdapter } from '../infrastructure/FileSystemAdapter'
-import type { ModUrlResolverPort } from './ModUrlResolver'
+import { ManualDownloadRequiredError, type ModUrlResolverPort } from './ModUrlResolver'
+
+export type { ModUrlResolverPort }
 
 export interface InstallModpackParams {
   manifest: ManifestVersion
@@ -15,10 +17,17 @@ export type InstallProgressEvent =
   | { type: 'removing'; filename: string }
   | { type: 'done' }
 
+export interface ManualDownload {
+  filename: string
+  pageUrl: string
+}
+
 export interface InstallModpackResult {
   installed: string[]
   removed: string[]
   skipped: string[]
+  /** Mods que el jugador debe descargar a mano y copiar en mods/ (el autor bloquea las descargas por API) */
+  manual: ManualDownload[]
 }
 
 /**
@@ -80,6 +89,8 @@ export class InstallModpackUseCase {
     }
 
     // 4. Descargar mods nuevos o modificados
+    const installed: string[] = []
+    const manual: ManualDownload[] = []
     for (let i = 0; i < toInstall.length; i++) {
       const mod = toInstall[i]!
       onProgress?.({
@@ -89,17 +100,25 @@ export class InstallModpackUseCase {
         totalMods: toInstall.length,
       })
 
-      const url = await this.resolver.getDownloadUrl(mod)
-      const destPath = join(modsDir, mod.filename)
-      await this.downloader.download(url, destPath)
+      const manualDownload = await this.downloadMod(mod, modsDir)
+      if (manualDownload) manual.push(manualDownload)
+      else installed.push(mod.filename)
     }
 
     onProgress?.({ type: 'done' })
 
-    return {
-      installed: toInstall.map(m => m.filename),
-      removed: toRemove,
-      skipped: toSkip,
+    return { installed, removed: toRemove, skipped: toSkip, manual }
+  }
+
+  /** Devuelve la descarga manual pendiente si el mod no se puede bajar automáticamente. */
+  private async downloadMod(mod: ManifestMod, modsDir: string): Promise<ManualDownload | null> {
+    try {
+      const url = await this.resolver.getDownloadUrl(mod)
+      await this.downloader.download(url, join(modsDir, mod.filename))
+      return null
+    } catch (error) {
+      if (error instanceof ManualDownloadRequiredError) return { filename: mod.filename, pageUrl: error.pageUrl }
+      throw error
     }
   }
 

@@ -27,6 +27,17 @@ export class FileSystemAdapter {
     return actual.toLowerCase() === expectedSha256.toLowerCase()
   }
 
+  /**
+   * Compara contra SHA256 (64 hex) o SHA1 (40 hex). Los mods de CurseForge que el jugador
+   * descarga a mano solo traen el SHA1 que publica CurseForge.
+   */
+  async fileMatchesHash(filePath: string, expectedHash: string): Promise<boolean> {
+    if (expectedHash.length !== 40) return this.fileMatchesSha256(filePath, expectedHash)
+    if (!existsSync(filePath)) return false
+    const actual = createHash('sha1').update(await readFile(filePath)).digest('hex')
+    return actual.toLowerCase() === expectedHash.toLowerCase()
+  }
+
   /** Asegura que el directorio existe (lo crea recursivamente si no existe). */
   async ensureDir(dirPath: string): Promise<void> {
     await mkdir(dirPath, { recursive: true })

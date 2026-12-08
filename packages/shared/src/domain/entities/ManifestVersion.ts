@@ -9,8 +9,13 @@ export interface ManifestMod {
   source: 'curseforge' | 'modrinth' | 'local'
   side: 'client' | 'server' | 'both'
   sha256: string
-  /** Solo presente cuando source es 'local' y el mod ya ha sido publicado */
+  /**
+   * Enlace directo de descarga, fijado al publicar. Presente en mods 'local' (asset del release)
+   * y 'curseforge' (CDN público), para que los jugadores no necesiten API key de CurseForge.
+   */
   downloadUrl?: string
+  /** El autor no permite descargas por API: el jugador debe bajarlo a mano desde esta página */
+  manualDownloadPage?: string
   /** Solo presente durante el borrador en el panel de admin */
   localPath?: string
 }

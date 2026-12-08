@@ -1,6 +1,8 @@
 /// <reference types="electron-vite/node" />
 
 import type { ManifestVersion, ModSearchResult, ModVersion } from '@mc-modpack-manager/shared'
+import type { GameApi } from './features/game/types'
+import type { VersionsApi } from './features/versions/types'
 
 declare global {
   interface Window {
@@ -41,7 +43,12 @@ declare global {
           manifest: ManifestVersion
           instancePath: string
           githubPat?: string
-        }) => Promise<{ installed: string[]; removed: string[]; skipped: string[] }>
+        }) => Promise<{
+          installed: string[]
+          removed: string[]
+          skipped: string[]
+          manual: Array<{ filename: string; pageUrl: string }>
+        }>
         applyMigrations: (params: {
           manifest: ManifestVersion
           instancePath: string
@@ -99,7 +106,11 @@ declare global {
         exportDiagnostics: () => Promise<boolean>
         detectJava: () => Promise<{ version: number | null; fullVersion: string | null; valid: boolean }>
         createBackup: (instancePath: string) => Promise<string | null>
+        openExternal: (url: string) => Promise<void>
+        openFolder: (folderPath: string) => Promise<void>
       }
+      versions: VersionsApi
+      game: GameApi
       appUpdate: {
         check: () => Promise<{ version: string; releaseDate: string; releaseNotes?: string } | null>
         download: () => Promise<void>

@@ -5,6 +5,7 @@ import type { ModSource, ModSearchResult, ModVersion, ModDependency } from '@mc-
 import type {
   CurseForgeSearchResponse,
   CurseForgeMod,
+  CurseForgeModResponse,
   CurseForgeFileResponse,
   CurseForgeFilesResponse,
   CurseForgeFile,
@@ -16,6 +17,8 @@ import {
 } from './curseforge-types'
 
 const CURSEFORGE_API = 'https://api.curseforge.com/v1'
+const MODS_CLASS_ID = 6
+const SORT_BY_POPULARITY = 2
 
 export class CurseForgeModSource implements ModSource {
   readonly id = 'curseforge'
@@ -41,9 +44,13 @@ export class CurseForgeModSource implements ModSource {
     const { data } = await this.client.get<CurseForgeSearchResponse>('/mods/search', {
       params: {
         gameId: MINECRAFT_GAME_ID,
+        // Sin classId la búsqueda mezcla modpacks, resource packs y mundos con los mods
+        classId: MODS_CLASS_ID,
         searchFilter: query,
         gameVersion,
         modLoaderType,
+        sortField: SORT_BY_POPULARITY,
+        sortOrder: 'desc',
         pageSize: 20,
       },
     })
@@ -70,8 +77,9 @@ export class CurseForgeModSource implements ModSource {
     )
     const file = fileResp.data
 
+    // CurseForge solo da SHA1 (algo 1) y MD5 (algo 2). El SHA1 de 40 caracteres hace que
+    // la publicación descargue el archivo y calcule el SHA256 real.
     const sha1Hash = file.hashes.find(h => h.algo === 1)
-    const sha256hash = file.hashes.find(h => h.algo === 2) // CurseForge a veces incluye SHA256 como algo=2
 
     const dependencies: ModDependency[] = file.dependencies
       .filter((d: CurseForgeDependency) => d.relationType === 3 || d.relationType === 2)
@@ -80,16 +88,26 @@ export class CurseForgeModSource implements ModSource {
         type: d.relationType === 3 ? ('required' as const) : ('optional' as const),
       }))
 
+    const manualDownloadPage = file.downloadUrl ? null : await this.filePageUrl(modId, fileId)
+
     return {
       versionId: String(file.id),
       name: file.fileName,
       gameVersions: file.gameVersions,
       loaders: [],
-      downloadUrl: file.downloadUrl,
-      sha256: sha256hash?.value ?? sha1Hash?.value ?? '',
+      downloadUrl: file.downloadUrl ?? '',
+      ...(manualDownloadPage ? { manualDownloadPage } : {}),
+      sha256: sha1Hash?.value ?? '',
       fileSize: file.fileLength,
       dependencies,
     }
+  }
+
+  /** Página del archivo en curseforge.com, para descargarlo a mano. */
+  private async filePageUrl(modId: number, fileId: number): Promise<string> {
+    const { data } = await this.client.get<CurseForgeModResponse>(`/mods/${modId}`)
+    const websiteUrl = data.data.links?.websiteUrl ?? `https://www.curseforge.com/projects/${modId}`
+    return `${websiteUrl.replace(/\/$/, '')}/files/${fileId}`
   }
 
   /**

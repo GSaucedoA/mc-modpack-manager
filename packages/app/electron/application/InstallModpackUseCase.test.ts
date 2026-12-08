@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { join } from 'path'
 import { InstallModpackUseCase } from './InstallModpackUseCase'
+import { ManualDownloadRequiredError } from './ModUrlResolver'
 import type { ModUrlResolverPort, DownloaderPort } from './InstallModpackUseCase'
 import type { ManifestVersion } from '@mc-modpack-manager/shared'
 import type { FileSystemAdapter } from '../infrastructure/FileSystemAdapter'
@@ -70,6 +71,21 @@ describe('InstallModpackUseCase', () => {
     expect(deps.downloader.download).toHaveBeenCalledOnce()
     expect(result.installed).toContain('sodium.jar')
     expect(result.skipped).toHaveLength(0)
+  })
+
+  it('continúa la instalación y reporta los mods que hay que bajar a mano', async () => {
+    vi.mocked(deps.resolver.getDownloadUrl).mockImplementation(async mod => {
+      if (mod.filename === 'optifine.jar') throw new ManualDownloadRequiredError('optifine.jar', 'https://www.curseforge.com/x/files/1')
+      return 'https://cdn.example.com/mod.jar'
+    })
+    const manifest = makeManifest([makeMod('optifine.jar'), makeMod('sodium.jar')])
+    const useCase = new InstallModpackUseCase(deps.fs, deps.resolver, deps.downloader)
+
+    const result = await useCase.execute({ manifest, instancePath: INSTANCE })
+
+    expect(result.manual).toEqual([{ filename: 'optifine.jar', pageUrl: 'https://www.curseforge.com/x/files/1' }])
+    expect(result.installed).toEqual(['sodium.jar'])
+    expect(deps.downloader.download).toHaveBeenCalledOnce()
   })
 
   it('salta mods que ya están instalados con SHA256 correcto', async () => {

@@ -64,4 +64,57 @@ describe('PublishReleaseUseCase', () => {
     expect(mockGithub.createRelease).toHaveBeenCalledWith('owner', 'repo', 'v1', 'Release 1', 'Body')
     expect(mockGithub.uploadAsset).toHaveBeenCalled()
   })
+
+  function publishedManifest(): any {
+    const call = vi.mocked(writeFile).mock.calls.at(-1)
+    return JSON.parse(call?.[1] as string)
+  }
+
+  const publishParams = (manifest: any) => ({ owner: 'o', repo: 'r', manifest, tag: 'v2', name: 'v2', body: '' })
+
+  it('should save the CurseForge CDN link so players do not need an API key', async () => {
+    const manifest: any = {
+      mods: [{ filename: 'create.jar', source: 'curseforge', sourceId: '1', versionId: '2', sha256: 'a'.repeat(40) }],
+    }
+    mockResolver.getDownloadUrl = vi.fn().mockResolvedValue('https://edge.forgecdn.net/files/2/create.jar')
+    mockFs.sha256 = vi.fn().mockResolvedValue('b'.repeat(64))
+    mockGithub.createRelease = vi.fn().mockResolvedValue({ id: 1 })
+
+    await useCase.execute(publishParams(manifest))
+
+    expect(publishedManifest().mods[0]).toMatchObject({
+      downloadUrl: 'https://edge.forgecdn.net/files/2/create.jar',
+      sha256: 'b'.repeat(64),
+    })
+  })
+
+  it('should keep the download page for CurseForge mods that block API downloads', async () => {
+    const { ManualDownloadRequiredError } = await import('./ModUrlResolver')
+    const manifest: any = {
+      mods: [{ filename: 'optifine.jar', source: 'curseforge', sourceId: '1', versionId: '2', sha256: 'a'.repeat(40) }],
+    }
+    mockResolver.getDownloadUrl = vi.fn().mockRejectedValue(
+      new ManualDownloadRequiredError('optifine.jar', 'https://www.curseforge.com/x/files/2'),
+    )
+    mockGithub.createRelease = vi.fn().mockResolvedValue({ id: 1 })
+
+    await useCase.execute(publishParams(manifest))
+
+    const mod = publishedManifest().mods[0]
+    expect(mod.manualDownloadPage).toBe('https://www.curseforge.com/x/files/2')
+    expect(mod.downloadUrl).toBeUndefined()
+    expect(mockFs.downloadFile).not.toHaveBeenCalled()
+  })
+
+  it('should not download again a CurseForge mod already pinned in a previous release', async () => {
+    const manifest: any = {
+      mods: [{ filename: 'create.jar', source: 'curseforge', sourceId: '1', versionId: '2', sha256: 'b'.repeat(64), downloadUrl: 'https://edge.forgecdn.net/files/2/create.jar' }],
+    }
+    mockGithub.createRelease = vi.fn().mockResolvedValue({ id: 1 })
+
+    await useCase.execute(publishParams(manifest))
+
+    expect(mockResolver.getDownloadUrl).not.toHaveBeenCalled()
+    expect(mockFs.downloadFile).not.toHaveBeenCalled()
+  })
 })

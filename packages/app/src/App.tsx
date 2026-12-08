@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { HashRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { I18nProvider } from './shared/i18n'
 import { useModpackStore } from './features/modpack/store'
+import { useGameEvents } from './features/game/hooks/useGame'
 import Sidebar from './shared/components/Sidebar'
 import Onboarding from './pages/Onboarding'
 import Home from './pages/Home'
@@ -26,6 +27,7 @@ function MainLayout() {
 function AppRoutes() {
   const onboardingComplete = useModpackStore(s => s.onboardingComplete)
   const theme = useModpackStore(s => s.theme)
+  useGameEvents()
 
   // Aplicar tema al elemento HTML raíz
   useEffect(() => {
