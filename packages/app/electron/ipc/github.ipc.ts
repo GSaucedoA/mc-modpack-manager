@@ -1,26 +1,52 @@
 import { readFile } from 'fs/promises'
-import { ipcMain } from 'electron'
+import { app, clipboard, ipcMain, shell } from 'electron'
 import type { GitHubAdapter } from '../infrastructure/GitHubAdapter'
-import { GitHubAuthService } from '../infrastructure/GitHubAuthService'
+import { GitHubDeviceAuthService } from '../infrastructure/GitHubDeviceAuthService'
 import { IPC } from './types'
-import type { ValidatePatResult, GetUserResult } from './types'
+import type { ValidatePatResult, GetUserResult, GitHubDeviceCode } from './types'
 
-// Obtener configuración de OAuth de forma dinámica para asegurar que dotenv esté cargado
-function getOAuthConfig() {
-  return {
-    clientId: process.env.GITHUB_CLIENT_ID || '',
-    clientSecret: process.env.GITHUB_CLIENT_SECRET || '',
-    port: parseInt(process.env.OAUTH_PORT || '3456', 10)
-  }
+/**
+ * Client ID de la OAuth App de GitHub del launcher. Es público: con device flow
+ * no hace falta (ni existe) un secreto de cliente.
+ * TODO(Astilla): poner aquí el Client ID de tu OAuth App, con "Enable Device Flow" activado.
+ */
+const GITHUB_CLIENT_ID = ''
+
+/** GITHUB_CLIENT_ID en .env.local solo se respeta en desarrollo, para probar con otra OAuth App propia. */
+function githubClientId(): string {
+  if (app.isPackaged) return GITHUB_CLIENT_ID
+  return process.env['GITHUB_CLIENT_ID'] || GITHUB_CLIENT_ID
 }
 
+const GITHUB_DEVICE_PAGE = /^https:\/\/github\.com\/login\/device(\/|$)/
+
 export function registerGithubIpcHandlers(github: GitHubAdapter): void {
+  let deviceAuth: GitHubDeviceAuthService | null = null
+
   /**
-   * Inicia el flujo OAuth mediante servidor local temporal.
+   * Paso 1 del device flow: pide un código a GitHub, lo copia al portapapeles
+   * y abre github.com/login/device para que el usuario lo escriba ahí.
    */
-  ipcMain.handle(IPC.GITHUB.LOGIN, async () => {
-    const authService = new GitHubAuthService(getOAuthConfig())
-    return authService.login()
+  ipcMain.handle(IPC.GITHUB.LOGIN_START, async (): Promise<GitHubDeviceCode> => {
+    deviceAuth?.cancel()
+    deviceAuth = new GitHubDeviceAuthService({ clientId: githubClientId() })
+    const info = await deviceAuth.start()
+    clipboard.writeText(info.userCode)
+    if (GITHUB_DEVICE_PAGE.test(info.verificationUri)) {
+      await shell.openExternal(info.verificationUri)
+    }
+    return info
+  })
+
+  /** Paso 2: espera a que el usuario autorice en GitHub y devuelve el token. */
+  ipcMain.handle(IPC.GITHUB.LOGIN_WAIT, async (): Promise<string> => {
+    if (!deviceAuth) throw new Error('No hay un inicio de sesión de GitHub en curso.')
+    return deviceAuth.waitForToken()
+  })
+
+  ipcMain.handle(IPC.GITHUB.LOGIN_CANCEL, async (): Promise<void> => {
+    deviceAuth?.cancel()
+    deviceAuth = null
   })
 
   /**

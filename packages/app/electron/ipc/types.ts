@@ -4,7 +4,9 @@ import type { LaunchSettings, ManifestVersion, ModLoaderVersion, ModSearchResult
 
 export const IPC = {
   GITHUB: {
-    LOGIN: 'github:login',
+    LOGIN_START: 'github:login-start',
+    LOGIN_WAIT: 'github:login-wait',
+    LOGIN_CANCEL: 'github:login-cancel',
     VALIDATE_PAT: 'github:validate-pat',
     GET_USER: 'github:get-user',
     LIST_RELEASES: 'github:list-releases',
@@ -295,11 +297,23 @@ export interface GameExitEvent {
   lastLines: string[]
 }
 
+export interface GitHubDeviceCode {
+  /** Código que el usuario escribe en GitHub */
+  userCode: string
+  verificationUri: string
+  /** ms desde epoch */
+  expiresAt: number
+}
+
 // ─── Tipo del API expuesto al renderer ────────────────────────────────────────
 
 export interface ElectronApi {
   github: {
-    login: () => Promise<string>
+    /** Pide un código de GitHub, lo copia y abre github.com/login/device */
+    loginStart: () => Promise<GitHubDeviceCode>
+    /** Espera a que el usuario autorice y devuelve el token */
+    loginWait: () => Promise<string>
+    loginCancel: () => Promise<void>
     validatePat: (pat: string) => Promise<ValidatePatResult>
     getUser: (pat: string) => Promise<GetUserResult>
     listReleases: (params: { owner: string; repo: string }) => Promise<unknown[]>

@@ -26,8 +26,12 @@ function subscribe<T>(channel: string, callback: (event: T) => void): () => void
 
 const api: ElectronApi = {
   github: {
-    login: () => 
-      ipcRenderer.invoke(IPC.GITHUB.LOGIN),
+    loginStart: () =>
+      ipcRenderer.invoke(IPC.GITHUB.LOGIN_START),
+    loginWait: () =>
+      ipcRenderer.invoke(IPC.GITHUB.LOGIN_WAIT),
+    loginCancel: () =>
+      ipcRenderer.invoke(IPC.GITHUB.LOGIN_CANCEL),
     validatePat: (pat: string) =>
       ipcRenderer.invoke(IPC.GITHUB.VALIDATE_PAT, pat),
     getUser: (pat: string) =>

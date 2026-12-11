@@ -45,6 +45,14 @@ What the app does not do:
 - No redistribution of Minecraft: game files and the Java runtime are downloaded directly from Mojang's servers on the player's computer.
 - No cheats, server attacks or ways around server or account security. Mods come from Modrinth and CurseForge, and mods whose authors disallow third-party downloads are never redistributed.
 
+## GitHub connection (pack creators only)
+
+Players never need a GitHub account. The pack creator connects GitHub to create the pack's repository and publish versions as GitHub Releases.
+
+- Sign-in uses GitHub's device flow: the app shows a short code and opens `github.com/login/device`, where the creator enters it while signed in to GitHub. The app only uses its public OAuth App client ID and contains no client secret.
+- The app asks for the `repo` scope, because it creates the pack's repository as private and publishes releases there. GitHub OAuth Apps have no narrower scope that covers private repositories.
+- The token is only sent to `api.github.com`.
+
 ## Status
 
 Work in progress. Implemented: pack sync and updates, Modrinth/CurseForge sources, creator panel, version selector, game installation and launch, and Microsoft sign-in. Microsoft sign-in needs the app's ID to be on the Minecraft Services allow list; until it is approved, sign-in shows an error and the game cannot be launched from the app.
@@ -72,7 +80,7 @@ pnpm test    # run the tests
 pnpm build   # production build
 ```
 
-API keys go in `packages/app/.env.local` (never committed). The CurseForge key is only needed by the pack creator; players don't need one.
+API keys go in `packages/app/.env.local` (never committed). The CurseForge key is only needed by the pack creator; players don't need one. In development, `GITHUB_CLIENT_ID` in `.env.local` can point the GitHub sign-in to another OAuth App of your own (with "Enable Device Flow" turned on); packaged builds always use the client ID in `electron/ipc/github.ipc.ts`. No GitHub client secret is used.
 
 ---
 
@@ -86,6 +94,8 @@ API keys go in `packages/app/.env.local` (never committed). The CurseForge key i
 - Panel para el creador del pack: mods, versión del juego, migraciones y publicación de versiones en GitHub Releases.
 
 **Cuentas:** solo se puede jugar iniciando sesión con la cuenta de Microsoft de cada jugador, en la página de Microsoft y en el navegador del sistema (OAuth 2.0 con PKCE, sin secreto de cliente). La app comprueba con Minecraft Services que la cuenta tenga Minecraft: Java Edition al iniciar sesión, cada vez que renueva el token, antes de descargar el juego y antes de cada partida. No hay modo sin conexión, ni nombres de usuario locales, ni atajos de desarrollo. Los tokens se guardan cifrados con el llavero del sistema y solo en el equipo del jugador.
+
+**GitHub (solo el creador del pack):** los jugadores no necesitan cuenta de GitHub. El creador conecta GitHub con el inicio de sesión por código de GitHub (device flow): la app muestra un código, abre `github.com/login/device` y el creador lo escribe ahí con su sesión. La app solo usa el Client ID público de su OAuth App y no lleva ningún secreto de cliente. Pide el permiso `repo` porque crea el repositorio del pack como privado y publica ahí las versiones.
 
 **No hace:** servicios de autenticación alternativos, authlib-injector, IDs de aplicación prestados, capas de ningún tipo, redistribución de archivos de Minecraft, ni trampas.
 
