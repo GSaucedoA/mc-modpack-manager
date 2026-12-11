@@ -17,8 +17,8 @@ import {
 } from './LaunchGameUseCase'
 
 const session: AccountSession = {
-  account: { id: 'acc', type: 'offline', username: 'Steve', uuid: 'u', ownsGame: false },
-  accessToken: '0',
+  account: { id: 'acc', type: 'microsoft', username: 'Steve', uuid: 'u', ownsGame: true },
+  accessToken: 'mc-token',
   expiresAt: 0,
 }
 const gameProcess: GameProcess = { pid: 1, onExit: vi.fn(), onLog: vi.fn() }
@@ -43,8 +43,8 @@ function setup(target = { gameVersion: '1.21.1', loader: { id: 'neoforge', versi
     getVersionId: vi.fn().mockReturnValue('neoforge-21.1.77'),
   }
   const accounts: AccountProvider = {
-    id: 'offline',
-    displayName: 'Offline',
+    id: 'microsoft',
+    displayName: 'Microsoft',
     login: vi.fn(),
     getSession: vi.fn().mockResolvedValue(session),
     logout: vi.fn(),
@@ -150,6 +150,23 @@ describe('LaunchGameUseCase', () => {
 
     await useCase.execute({ ...params, onStage: stage => stages.push(stage) })
 
-    expect(stages).toEqual(['minecraft', 'java', 'loader', 'libraries', 'account', 'launching'])
+    expect(stages).toEqual(['account', 'minecraft', 'java', 'loader', 'libraries', 'launching'])
+  })
+
+  it('should not download or launch anything for an account without verified ownership', async () => {
+    const { useCase, accounts, installer, gameLauncher } = setup()
+    vi.mocked(accounts.getSession).mockResolvedValue({ ...session, account: { ...session.account, ownsGame: false } })
+
+    await expect(useCase.execute(params)).rejects.toMatchObject({ code: 'account-not-verified' })
+    expect(installer.ensureVanilla).not.toHaveBeenCalled()
+    expect(gameLauncher.launch).not.toHaveBeenCalled()
+  })
+
+  it('should not download anything when the session cannot be obtained', async () => {
+    const { useCase, accounts, installer } = setup()
+    vi.mocked(accounts.getSession).mockRejectedValue(new Error('session-expired'))
+
+    await expect(useCase.execute(params)).rejects.toThrow('session-expired')
+    expect(installer.ensureVanilla).not.toHaveBeenCalled()
   })
 })

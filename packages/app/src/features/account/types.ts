@@ -2,7 +2,7 @@
 
 export interface AccountSummary {
   id: string
-  type: 'microsoft' | 'offline'
+  type: 'microsoft'
   username: string
   uuid: string
   ownsGame: boolean
@@ -11,8 +11,6 @@ export interface AccountSummary {
 export interface AccountsOverview {
   accounts: AccountSummary[]
   activeAccountId: string | null
-  /** El modo sin conexión se habilita tras un login de Microsoft con el juego comprado */
-  offlineUnlocked: boolean
 }
 
 export type AccountActionResult =
@@ -22,7 +20,6 @@ export type AccountActionResult =
 export interface AccountApi {
   overview: () => Promise<AccountsOverview>
   loginMicrosoft: () => Promise<AccountActionResult>
-  addOffline: (username: string) => Promise<AccountActionResult>
   setActive: (accountId: string) => Promise<AccountActionResult>
   remove: (accountId: string) => Promise<AccountActionResult>
 }

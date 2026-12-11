@@ -1,4 +1,4 @@
-import { join } from 'path'
+import { basename, join } from 'path'
 import type { ManifestVersion, ManifestMod } from '@mc-modpack-manager/shared'
 import type { FileSystemAdapter } from '../infrastructure/FileSystemAdapter'
 import { ManualDownloadRequiredError, type ModUrlResolverPort } from './ModUrlResolver'
@@ -38,6 +38,35 @@ export interface DownloaderPort {
   fileMatchesSha256(filePath: string, sha256: string): Promise<boolean>
 }
 
+/** El manifest trae un nombre de archivo que podría escribir fuera de la carpeta mods/ */
+export class UnsafeModFilenameError extends Error {
+  constructor(readonly filename: string) {
+    super(`Nombre de archivo de mod no permitido en el manifest: "${filename}"`)
+    this.name = 'UnsafeModFilenameError'
+  }
+}
+
+/** Lo descargado no coincide con el hash publicado en el manifest */
+export class ModIntegrityError extends Error {
+  constructor(readonly filename: string) {
+    super(`El archivo descargado de ${filename} no coincide con el hash del manifest. Se descartó.`)
+    this.name = 'ModIntegrityError'
+  }
+}
+
+/** Solo un nombre .jar simple: sin carpetas, sin "..", sin rutas absolutas ni caracteres de control. */
+export function isSafeModFilename(filename: string): boolean {
+  return (
+    filename.length > 4 &&
+    filename.length <= 255 &&
+    filename.toLowerCase().endsWith('.jar') &&
+    !filename.startsWith('.') &&
+    basename(filename) === filename &&
+    !/[\\/:*?"<>|]/.test(filename) &&
+    ![...filename].some(char => char.charCodeAt(0) < 0x20)
+  )
+}
+
 export class InstallModpackUseCase {
   constructor(
     private readonly fs: FileSystemAdapter,
@@ -48,6 +77,10 @@ export class InstallModpackUseCase {
   async execute(params: InstallModpackParams): Promise<InstallModpackResult> {
     const { manifest, instancePath, onProgress } = params
     const modsDir = join(instancePath, 'mods')
+
+    // 0. Validar el manifest antes de tocar el disco
+    const unsafe = manifest.mods.find(m => !isSafeModFilename(m.filename))
+    if (unsafe) throw new UnsafeModFilenameError(unsafe.filename)
 
     // 1. Backup previo a cualquier cambio
     onProgress?.({ type: 'backup' })
@@ -110,16 +143,29 @@ export class InstallModpackUseCase {
     return { installed, removed: toRemove, skipped: toSkip, manual }
   }
 
-  /** Devuelve la descarga manual pendiente si el mod no se puede bajar automáticamente. */
+  /**
+   * Devuelve la descarga manual pendiente si el mod no se puede bajar automáticamente.
+   * Se descarga a un archivo .part, se comprueba el hash y solo entonces se mueve a mods/:
+   * un archivo cortado o alterado nunca queda en la carpeta del juego.
+   */
   private async downloadMod(mod: ManifestMod, modsDir: string): Promise<ManualDownload | null> {
+    const finalPath = join(modsDir, mod.filename)
+    const partPath = `${finalPath}.part`
     try {
       const url = await this.resolver.getDownloadUrl(mod)
-      await this.downloader.download(url, join(modsDir, mod.filename))
-      return null
+      await this.downloader.download(url, partPath)
     } catch (error) {
+      await this.fs.remove(partPath)
       if (error instanceof ManualDownloadRequiredError) return { filename: mod.filename, pageUrl: error.pageUrl }
       throw error
     }
+
+    if (!(await this.downloader.fileMatchesSha256(partPath, mod.sha256))) {
+      await this.fs.remove(partPath)
+      throw new ModIntegrityError(mod.filename)
+    }
+    await this.fs.move(partPath, finalPath)
+    return null
   }
 
   private async createBackup(instancePath: string, newVersion: string): Promise<void> {

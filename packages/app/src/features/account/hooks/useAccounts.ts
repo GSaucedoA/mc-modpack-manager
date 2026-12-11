@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { AccountActionResult, AccountsOverview } from '../types'
 
-const EMPTY: AccountsOverview = { accounts: [], activeAccountId: null, offlineUnlocked: false }
+const EMPTY: AccountsOverview = { accounts: [], activeAccountId: null }
 
 export function useAccounts() {
   const [overview, setOverview] = useState<AccountsOverview>(EMPTY)
@@ -31,7 +31,6 @@ export function useAccounts() {
     error,
     clearError: () => setError(null),
     loginMicrosoft: () => run(() => window.api.account.loginMicrosoft()),
-    addOffline: (username: string) => run(() => window.api.account.addOffline(username)),
     setActive: (accountId: string) => run(() => window.api.account.setActive(accountId)),
     remove: (accountId: string) => run(() => window.api.account.remove(accountId)),
   }

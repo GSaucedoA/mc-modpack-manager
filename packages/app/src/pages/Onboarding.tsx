@@ -5,6 +5,7 @@ import { useAdminStore } from '../features/admin/store'
 import { useLauncherStore } from '../features/launcher/store'
 import Button from '../shared/components/Button'
 import type { Modpack } from '@mc-modpack-manager/shared'
+import ThirdPartyNotice from '../shared/components/ThirdPartyNotice'
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -145,6 +146,7 @@ function StepWelcome({ onNext }: { onNext: () => void }) {
       <Button variant="primary" size="lg" onClick={onNext} className="w-full">
         {t('onboarding.getStarted')}
       </Button>
+      <ThirdPartyNotice />
     </div>
   )
 }
@@ -574,7 +576,6 @@ function StepInstance({
 
 const SUPPORTED_LAUNCHERS = [
   { id: 'official', name: 'Launcher Oficial de Minecraft' },
-  { id: 'sklauncher', name: 'SKLauncher' },
 ]
 
 function StepLauncher({

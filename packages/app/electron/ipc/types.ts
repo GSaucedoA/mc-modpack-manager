@@ -54,7 +54,6 @@ export const IPC = {
   ACCOUNT: {
     OVERVIEW: 'account:overview',
     LOGIN_MICROSOFT: 'account:login-microsoft',
-    ADD_OFFLINE: 'account:add-offline',
     SET_ACTIVE: 'account:set-active',
     REMOVE: 'account:remove',
   },
@@ -240,7 +239,7 @@ export interface ListLoaderVersionsIpcParams {
 
 export interface AccountSummary {
   id: string
-  type: 'microsoft' | 'offline'
+  type: 'microsoft'
   username: string
   uuid: string
   ownsGame: boolean
@@ -249,7 +248,6 @@ export interface AccountSummary {
 export interface AccountsOverviewIpc {
   accounts: AccountSummary[]
   activeAccountId: string | null
-  offlineUnlocked: boolean
 }
 
 export type AccountActionResult =
@@ -270,6 +268,7 @@ export type LaunchGameErrorCode =
   | 'pack-not-installed'
   | 'loader-unsupported'
   | 'account-required'
+  | 'account-not-verified'
   | 'account-error'
   | 'already-running'
   | 'java-unavailable'
@@ -363,7 +362,6 @@ export interface ElectronApi {
   account: {
     overview: () => Promise<AccountsOverviewIpc>
     loginMicrosoft: () => Promise<AccountActionResult>
-    addOffline: (username: string) => Promise<AccountActionResult>
     setActive: (accountId: string) => Promise<AccountActionResult>
     remove: (accountId: string) => Promise<AccountActionResult>
   }

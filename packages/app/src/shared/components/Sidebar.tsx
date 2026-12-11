@@ -114,6 +114,7 @@ export default function Sidebar() {
             ↺ Reset onboarding
           </button>
         )}
+        <p className="px-3 pt-3 text-[10px] leading-snug text-muted/70">App independiente. No es oficial de Minecraft.</p>
       </div>
     </aside>
   )

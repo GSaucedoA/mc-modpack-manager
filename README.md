@@ -22,14 +22,40 @@ A lightweight, open-source Minecraft: Java Edition launcher built to keep a **pr
 
 ## Accounts and ownership
 
-- Players sign in with their **own Microsoft account** through Microsoft's official sign-in page in the system browser. The launcher never sees or stores passwords.
-- The game is only launched for accounts that **own Minecraft: Java Edition**. Offline mode is only available after a successful sign-in with an account that owns the game.
-- Tokens are stored encrypted on the player's own machine and are never sent anywhere else.
-- The app is free, has no ads, and does not sell or gate access to the game.
+MCModPackManager only launches the game for players who sign in with their own Microsoft account **and** own Minecraft: Java Edition. There is no offline mode, no local or custom usernames and no development shortcut that skips this check.
+
+Sign-in flow:
+
+1. The player clicks **Sign in** in Settings. The app opens Microsoft's own sign-in page (`login.microsoftonline.com`) in the system browser, using OAuth 2.0 authorization code with PKCE and the app's own registered Azure application ID. The app never sees or asks for the password, and has no client secret.
+2. Microsoft redirects back to a temporary local address on `127.0.0.1`. The app checks the `state` value and exchanges the code for tokens.
+3. The app exchanges the Microsoft token for Xbox Live and XSTS tokens, then for a Minecraft Services token (`api.minecraftservices.com`).
+4. The app requests the player's Minecraft: Java Edition profile. If the account has no profile (it does not own the game), sign-in fails and nothing is saved.
+5. Every time the token is renewed, steps 3 and 4 run again, so ownership is checked again. Ownership is also checked before any game files are downloaded and before every launch.
+
+Account data:
+
+- Tokens are encrypted with the operating system's keychain (Electron `safeStorage`) and stored only on the player's computer. If the system has no keychain, tokens are kept in memory only and are never written in plain text.
+- Tokens are only sent to Microsoft, Xbox Live and Minecraft Services, and to the game when it starts.
+- The app does not collect passwords, cookies, recovery information or verification codes, and has no analytics.
+
+What the app does not do:
+
+- No alternative authentication services, authlib-injector or borrowed application IDs.
+- No capes or cosmetics of any kind: the app does not sell, distribute or enable capes. The game shows only what the player's official Minecraft profile has.
+- No redistribution of Minecraft: game files and the Java runtime are downloaded directly from Mojang's servers on the player's computer.
+- No cheats, server attacks or ways around server or account security. Mods come from Modrinth and CurseForge, and mods whose authors disallow third-party downloads are never redistributed.
 
 ## Status
 
-Work in progress. Implemented: pack sync and updates, Modrinth/CurseForge sources, creator panel, version selector, game installation and launch. **Microsoft sign-in is in development** and pending approval for the Minecraft Services API; until then, launching only works in development builds.
+Work in progress. Implemented: pack sync and updates, Modrinth/CurseForge sources, creator panel, version selector, game installation and launch, and Microsoft sign-in. Microsoft sign-in needs the app's ID to be on the Minecraft Services allow list; until it is approved, sign-in shows an error and the game cannot be launched from the app.
+
+## Independent third-party app
+
+MCModPackManager is an independent, community-made application. It is not an official Minecraft product and is not approved by or associated with Mojang Studios or Microsoft. Minecraft is a trademark of Mojang Studios.
+
+## Contact
+
+Questions and reports: open an issue in this repository.
 
 ## Tech stack
 
@@ -55,9 +81,12 @@ API keys go in `packages/app/.env.local` (never committed). The CurseForge key i
 **MCModPackManager** es un launcher ligero y de código abierto para Minecraft: Java Edition, pensado para mantener un **modpack privado sincronizado entre un grupo de amigos** que juegan en el mismo servidor.
 
 - Comprueba la versión del pack al abrir la app y otra vez antes de jugar; no deja entrar con una versión vieja.
-- Descarga solo los mods que cambiaron (verificados por hash), con respaldo previo.
-- Instala Minecraft, NeoForge y el Java correcto de forma automática.
-- El inicio de sesión es con la cuenta de Microsoft de cada jugador, en la página oficial de Microsoft. Solo se puede jugar con cuentas que tengan el juego comprado.
+- Descarga solo los mods que cambiaron, verificados por hash, con respaldo previo.
+- Instala Minecraft, NeoForge y el Java correcto desde los servidores de Mojang.
 - Panel para el creador del pack: mods, versión del juego, migraciones y publicación de versiones en GitHub Releases.
 
-No es un producto oficial de Minecraft ni está aprobado por Mojang o Microsoft, ni asociado con ellos.
+**Cuentas:** solo se puede jugar iniciando sesión con la cuenta de Microsoft de cada jugador, en la página de Microsoft y en el navegador del sistema (OAuth 2.0 con PKCE, sin secreto de cliente). La app comprueba con Minecraft Services que la cuenta tenga Minecraft: Java Edition al iniciar sesión, cada vez que renueva el token, antes de descargar el juego y antes de cada partida. No hay modo sin conexión, ni nombres de usuario locales, ni atajos de desarrollo. Los tokens se guardan cifrados con el llavero del sistema y solo en el equipo del jugador.
+
+**No hace:** servicios de autenticación alternativos, authlib-injector, IDs de aplicación prestados, capas de ningún tipo, redistribución de archivos de Minecraft, ni trampas.
+
+MCModPackManager es una aplicación independiente hecha por la comunidad. No es un producto oficial de Minecraft ni está aprobada por Mojang Studios o Microsoft, ni asociada con ellos.

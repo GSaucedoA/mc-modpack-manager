@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto'
 import { createServer } from 'http'
 import type { IncomingMessage, ServerResponse } from 'http'
 import { shell } from 'electron'
@@ -19,7 +20,9 @@ export class GitHubAuthService {
   async login(): Promise<string> {
     const { clientId, clientSecret, port } = this.config
     const redirectUri = `http://localhost:${port}/callback`
-    const authUrl = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=repo`
+    // state aleatorio: solo se acepta la respuesta del login que abrió esta app
+    const state = randomBytes(16).toString('hex')
+    const authUrl = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=repo&state=${state}`
 
     return new Promise((resolve, reject) => {
       const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
@@ -27,6 +30,12 @@ export class GitHubAuthService {
 
         if (url.pathname === '/callback') {
           const code = url.searchParams.get('code')
+
+          if (url.searchParams.get('state') !== state) {
+            this.sendResponse(res, 'Error: la respuesta de GitHub no corresponde a este inicio de sesión.', false)
+            reject(new Error('Parámetro state inválido.'))
+            return
+          }
 
           if (!code) {
             this.sendResponse(res, 'Error: No se recibió el código de autorización.', false)
@@ -73,7 +82,7 @@ export class GitHubAuthService {
         }
       })
 
-      server.listen(port, () => {
+      server.listen(port, '127.0.0.1', () => {
         console.log(`Servidor de autenticación escuchando en el puerto ${port}`)
         shell.openExternal(authUrl)
       })

@@ -17,20 +17,20 @@ describe('DetectLaunchersUseCase', () => {
   it('retorna los launchers detectados', async () => {
     const useCase = new DetectLaunchersUseCase([
       makeLauncher('official', '/path/to/.minecraft'),
-      makeLauncher('sklauncher', '/path/to/SKlauncher'),
+      makeLauncher('other', '/path/to/other'),
     ])
 
     const result = await useCase.execute()
 
     expect(result).toHaveLength(2)
     expect(result[0]).toMatchObject({ id: 'official', installPath: '/path/to/.minecraft' })
-    expect(result[1]).toMatchObject({ id: 'sklauncher', installPath: '/path/to/SKlauncher' })
+    expect(result[1]).toMatchObject({ id: 'other', installPath: '/path/to/other' })
   })
 
   it('excluye launchers que no están instalados (detect retorna null)', async () => {
     const useCase = new DetectLaunchersUseCase([
       makeLauncher('official', '/path/to/.minecraft'),
-      makeLauncher('sklauncher', null),
+      makeLauncher('other', null),
     ])
 
     const result = await useCase.execute()
@@ -42,7 +42,7 @@ describe('DetectLaunchersUseCase', () => {
   it('retorna array vacío si ningún launcher está instalado', async () => {
     const useCase = new DetectLaunchersUseCase([
       makeLauncher('official', null),
-      makeLauncher('sklauncher', null),
+      makeLauncher('other', null),
     ])
 
     const result = await useCase.execute()

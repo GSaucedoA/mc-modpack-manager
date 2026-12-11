@@ -8,7 +8,7 @@ export interface CipherPort {
   decrypt(encrypted: Buffer): string
 }
 
-const EMPTY: AccountVaultData = { accounts: [], activeAccountId: null, offlineUnlocked: false }
+const EMPTY: AccountVaultData = { accounts: [], activeAccountId: null }
 
 /**
  * Cuentas y tokens cifrados con el llavero del sistema (safeStorage de Electron).
@@ -39,10 +39,23 @@ export class AccountVault implements AccountVaultPort {
   private async load(): Promise<AccountVaultData> {
     if (!this.cipher.isAvailable()) return structuredClone(EMPTY)
     try {
-      return { ...EMPTY, ...(JSON.parse(this.cipher.decrypt(await readFile(this.filePath))) as AccountVaultData) }
+      const raw = JSON.parse(this.cipher.decrypt(await readFile(this.filePath))) as Partial<AccountVaultData>
+      return withoutUnverifiedAccounts(raw)
     } catch {
       // Archivo inexistente o cifrado con otro usuario/equipo: se empieza de cero
       return structuredClone(EMPTY)
     }
   }
+}
+
+/**
+ * Versiones anteriores guardaban perfiles "sin conexión". Ya no existen: al leer el archivo
+ * se descarta todo lo que no sea una cuenta de Microsoft con la compra verificada.
+ */
+function withoutUnverifiedAccounts(raw: Partial<AccountVaultData>): AccountVaultData {
+  const accounts = (raw.accounts ?? []).filter(s => s.account?.type === 'microsoft' && s.account.ownsGame)
+  const activeAccountId = accounts.some(s => s.account.id === raw.activeAccountId)
+    ? (raw.activeAccountId ?? null)
+    : (accounts[0]?.account.id ?? null)
+  return { accounts, activeAccountId }
 }

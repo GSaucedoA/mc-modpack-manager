@@ -1,7 +1,6 @@
 import { ipcMain } from 'electron'
 import type { LauncherIntegration, LauncherProfile } from '@mc-modpack-manager/shared'
 import { OfficialLauncherIntegration } from '../infrastructure/launcher-integrations/OfficialLauncherIntegration'
-import { SKLauncherIntegration } from '../infrastructure/launcher-integrations/SKLauncherIntegration'
 import { DetectLaunchersUseCase } from '../application/DetectLaunchersUseCase'
 import { IPC } from './types'
 import type {
@@ -14,9 +13,9 @@ import type {
 
 // ─── Singletons ───────────────────────────────────────────────────────────────
 
+// Solo el launcher oficial: pide su propio inicio de sesión con Microsoft y comprueba la compra
 const launchers: LauncherIntegration[] = [
   new OfficialLauncherIntegration(),
-  new SKLauncherIntegration(),
 ]
 
 function getLauncher(id: string): LauncherIntegration {

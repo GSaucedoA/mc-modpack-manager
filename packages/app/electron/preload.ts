@@ -102,7 +102,6 @@ const api: ElectronApi = {
   account: {
     overview: () => ipcRenderer.invoke(IPC.ACCOUNT.OVERVIEW),
     loginMicrosoft: () => ipcRenderer.invoke(IPC.ACCOUNT.LOGIN_MICROSOFT),
-    addOffline: (username: string) => ipcRenderer.invoke(IPC.ACCOUNT.ADD_OFFLINE, username),
     setActive: (accountId: string) => ipcRenderer.invoke(IPC.ACCOUNT.SET_ACTIVE, accountId),
     remove: (accountId: string) => ipcRenderer.invoke(IPC.ACCOUNT.REMOVE, accountId),
   },

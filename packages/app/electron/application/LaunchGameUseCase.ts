@@ -42,7 +42,7 @@ export interface LaunchGameParams {
   onStage?: (stage: LaunchStage) => void
 }
 
-export type LaunchGameErrorCode = 'pack-not-installed' | 'loader-unsupported'
+export type LaunchGameErrorCode = 'pack-not-installed' | 'loader-unsupported' | 'account-not-verified'
 
 export class LaunchGameError extends Error {
   constructor(
@@ -77,6 +77,13 @@ export class LaunchGameUseCase {
     }
     const { target } = installed
 
+    // La compra se comprueba antes de descargar o lanzar nada del juego
+    onStage?.('account')
+    const session = await this.accounts.getSession(params.accountId)
+    if (session.account.type !== 'microsoft' || !session.account.ownsGame) {
+      throw new LaunchGameError('account-not-verified', 'Para jugar hace falta una cuenta de Microsoft con Minecraft: Java Edition.')
+    }
+
     onStage?.('minecraft')
     const vanilla = await this.installer.ensureVanilla(target.gameVersion)
 
@@ -87,9 +94,6 @@ export class LaunchGameUseCase {
 
     onStage?.('libraries')
     await this.installer.ensureDependencies(versionId)
-
-    onStage?.('account')
-    const session = await this.accounts.getSession(params.accountId)
 
     onStage?.('launching')
     return this.gameLauncher.launch({

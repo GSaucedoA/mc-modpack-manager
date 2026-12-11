@@ -9,10 +9,16 @@ import { IPC } from './types'
 import type { AccountActionResult, AccountsOverviewIpc } from './types'
 
 /**
- * Id público de la app registrada en Azure (no es un secreto: viaja en la URL de login).
- * MSA_CLIENT_ID en .env.local permite probar con otro registro.
+ * Id público de la app registrada en Azure para MCModPackManager
+ * (no es un secreto: viaja en la URL de login). Es el único id que usa la app publicada.
  */
-const DEFAULT_MSA_CLIENT_ID = '84a1a41d-1012-442e-9b8a-f08c18239612'
+const MSA_CLIENT_ID = '84a1a41d-1012-442e-9b8a-f08c18239612'
+
+/** MSA_CLIENT_ID en .env.local solo se respeta en desarrollo, para probar con otro registro propio. */
+function msaClientId(): string {
+  if (app.isPackaged) return MSA_CLIENT_ID
+  return process.env['MSA_CLIENT_ID'] || MSA_CLIENT_ID
+}
 
 const electronCipher: CipherPort = {
   isAvailable: () => safeStorage.isEncryptionAvailable(),
@@ -27,11 +33,10 @@ export function accountsUseCase(): ManageAccountsUseCase {
   instance ??= new ManageAccountsUseCase(
     new AccountVault(join(app.getPath('userData'), 'accounts.dat'), electronCipher),
     new MicrosoftOAuthClient({
-      clientId: process.env['MSA_CLIENT_ID'] || DEFAULT_MSA_CLIENT_ID,
+      clientId: msaClientId(),
       openBrowser: url => shell.openExternal(url),
     }),
     new MinecraftAuthChain(),
-    !app.isPackaged,
   )
   return instance
 }
@@ -56,7 +61,6 @@ async function withOverview(action: () => Promise<unknown>): Promise<AccountActi
 export function registerAccountIpcHandlers(): void {
   ipcMain.handle(IPC.ACCOUNT.OVERVIEW, (): Promise<AccountsOverviewIpc> => accountsUseCase().overview())
   ipcMain.handle(IPC.ACCOUNT.LOGIN_MICROSOFT, () => withOverview(() => accountsUseCase().loginMicrosoft()))
-  ipcMain.handle(IPC.ACCOUNT.ADD_OFFLINE, (_, username: string) => withOverview(() => accountsUseCase().addOffline(username)))
   ipcMain.handle(IPC.ACCOUNT.SET_ACTIVE, (_, accountId: string) => withOverview(() => accountsUseCase().setActive(accountId)))
   ipcMain.handle(IPC.ACCOUNT.REMOVE, (_, accountId: string) => withOverview(() => accountsUseCase().remove(accountId)))
 }

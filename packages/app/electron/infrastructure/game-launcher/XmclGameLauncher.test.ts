@@ -17,7 +17,7 @@ function request(overrides: Partial<LaunchRequest> = {}): LaunchRequest {
     javaPath: '/java/bin/java',
     settings: { ...DEFAULT_LAUNCH_SETTINGS, jvmArgs: ['-Dfoo=bar'] },
     session: {
-      account: { id: 'a1', type: 'offline', username: 'Steve', uuid: 'abc', ownsGame: false },
+      account: { id: 'a1', type: 'microsoft', username: 'Steve', uuid: 'abc', ownsGame: true },
       accessToken: 'token',
       expiresAt: 0,
     },

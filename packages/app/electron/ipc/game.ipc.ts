@@ -10,7 +10,6 @@ import { XmclGameInstaller } from '../infrastructure/game-launcher/XmclGameInsta
 import { XmclGameLauncher } from '../infrastructure/game-launcher/XmclGameLauncher'
 import { JavaRuntimeInstaller, JavaRuntimeInstallError } from '../infrastructure/java/JavaRuntimeInstaller'
 import { modLoaders } from '../infrastructure/mod-loaders/registry'
-import { OfflineAccountProvider } from '../infrastructure/accounts/OfflineAccountProvider'
 import { IPC } from './types'
 import type { GameExitEvent, GameLogEvent, GameStageEvent, LaunchGameIpcParams, LaunchGameIpcResult } from './types'
 
@@ -26,17 +25,13 @@ const running = new Map<string, number>()
 type SessionSource = { provider: SessionPort; accountId: string }
 
 /**
- * La cuenta activa de Ajustes. Sin cuentas, en desarrollo se usa una offline "Dev"
- * (MCMM_DEV_USERNAME) para poder probar sin login; en la app empaquetada hay que iniciar sesión.
+ * La cuenta activa de Ajustes. Siempre hace falta una cuenta de Microsoft con el juego
+ * verificado, también en desarrollo: no hay modo de prueba sin iniciar sesión.
  */
 async function resolveAccount(): Promise<SessionSource | null> {
   const { activeAccountId } = await accountsUseCase().overview()
-  if (activeAccountId) return { provider: accountsUseCase(), accountId: activeAccountId }
-  if (app.isPackaged) return null
-
-  const provider = new OfflineAccountProvider(process.env['MCMM_DEV_USERNAME'] ?? 'Dev')
-  const account = await provider.login()
-  return { provider, accountId: account.id }
+  if (!activeAccountId) return null
+  return { provider: accountsUseCase(), accountId: activeAccountId }
 }
 
 function buildUseCase(accounts: SessionPort): LaunchGameUseCase {

@@ -3,6 +3,7 @@ import { useModpackStore } from '../features/modpack/store'
 import Button from '../shared/components/Button'
 import GameSettingsSection from '../features/game/components/GameSettingsSection'
 import AccountsSection from '../features/account/components/AccountsSection'
+import ThirdPartyNotice from '../shared/components/ThirdPartyNotice'
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -217,6 +218,7 @@ export default function Settings() {
             </Button>
           </div>
         </div>
+        <ThirdPartyNotice className="mt-4" />
       </div>
     </div>
   )
