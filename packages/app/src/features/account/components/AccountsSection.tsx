@@ -1,15 +1,9 @@
-import { useState } from 'react'
 import Button from '../../../shared/components/Button'
 import { useAccounts } from '../hooks/useAccounts'
 import type { AccountSummary } from '../types'
 
 export default function AccountsSection() {
-  const { overview, busy, error, clearError, loginMicrosoft, addOffline, setActive, remove } = useAccounts()
-  const [offlineName, setOfflineName] = useState('')
-
-  const handleAddOffline = async (): Promise<void> => {
-    if (await addOffline(offlineName.trim())) setOfflineName('')
-  }
+  const { overview, busy, error, clearError, loginMicrosoft, setActive, remove } = useAccounts()
 
   return (
     <div className="rounded-xl border border-border bg-surface p-4 space-y-4">
@@ -17,7 +11,8 @@ export default function AccountsSection() {
         <div>
           <div className="text-sm font-bold text-default">Cuenta de Microsoft</div>
           <div className="text-xs text-muted mt-0.5">
-            La de Minecraft: Java Edition. Se abre la página oficial de Microsoft; la app nunca ve tu contraseña.
+            La de Minecraft: Java Edition. Se abre la página de inicio de sesión de Microsoft en tu navegador; la app nunca ve tu
+            contraseña. Solo se puede jugar con cuentas que tengan el juego comprado.
           </div>
         </div>
         <Button variant="primary" size="sm" onClick={loginMicrosoft} disabled={busy}>
@@ -46,28 +41,6 @@ export default function AccountsSection() {
           ))}
         </ul>
       )}
-
-      <div className="pt-2 border-t border-border space-y-2">
-        <div className="text-sm font-semibold text-default">Jugar sin conexión</div>
-        {overview.offlineUnlocked ? (
-          <div className="flex gap-2">
-            <input
-              value={offlineName}
-              onChange={e => setOfflineName(e.target.value)}
-              placeholder="Nombre en el juego"
-              maxLength={16}
-              className="flex-1 px-3 py-2 rounded-lg bg-surface-2 border border-border text-default text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-            />
-            <Button variant="secondary" size="sm" onClick={handleAddOffline} disabled={busy || offlineName.trim().length < 3}>
-              Agregar
-            </Button>
-          </div>
-        ) : (
-          <p className="text-xs text-muted">
-            Se activa después de iniciar sesión una vez con una cuenta de Microsoft que tenga Minecraft.
-          </p>
-        )}
-      </div>
     </div>
   )
 }
@@ -84,7 +57,7 @@ function AccountRow({ account, active, disabled, onActivate, onRemove }: {
       <div className="min-w-0">
         <div className="text-sm font-semibold text-default truncate">{account.username}</div>
         <div className="text-xs text-muted">
-          {account.type === 'microsoft' ? 'Microsoft' : 'Sin conexión'}
+          Microsoft
           {active && <span className="text-accent font-semibold"> · en uso</span>}
         </div>
       </div>

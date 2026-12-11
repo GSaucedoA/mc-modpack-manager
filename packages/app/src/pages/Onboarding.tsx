@@ -5,6 +5,9 @@ import { useAdminStore } from '../features/admin/store'
 import { useLauncherStore } from '../features/launcher/store'
 import Button from '../shared/components/Button'
 import type { Modpack } from '@mc-modpack-manager/shared'
+import ThirdPartyNotice from '../shared/components/ThirdPartyNotice'
+import GitHubDeviceCode from '../shared/components/GitHubDeviceCode'
+import { useGitHubDeviceLogin } from '../shared/hooks/useGitHubDeviceLogin'
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -145,6 +148,7 @@ function StepWelcome({ onNext }: { onNext: () => void }) {
       <Button variant="primary" size="lg" onClick={onNext} className="w-full">
         {t('onboarding.getStarted')}
       </Button>
+      <ThirdPartyNotice />
     </div>
   )
 }
@@ -375,6 +379,7 @@ function StepCreateRepo({
   const setGithubPat = useModpackStore(s => s.setGithubPat)
   
   const [authState, setAuthState] = useState<'idle' | 'logging-in' | 'connected'>(githubPat ? 'connected' : 'idle')
+  const githubLogin = useGitHubDeviceLogin()
   const [userData, setUserData] = useState<{ login: string; avatarUrl: string } | null>(null)
 
   useEffect(() => {
@@ -385,16 +390,16 @@ function StepCreateRepo({
 
   const handleLogin = async () => {
     setAuthState('logging-in')
+    const token = await githubLogin.login()
+    if (!token) {
+      setAuthState('idle')
+      return
+    }
     try {
-      const token = await window.api.github.login()
-      if (token) {
-        setGithubPat(token)
-        const user = await window.api.github.getUser(token)
-        setUserData(user)
-        setAuthState('connected')
-      } else {
-        setAuthState('idle')
-      }
+      setGithubPat(token)
+      const user = await window.api.github.getUser(token)
+      setUserData(user)
+      setAuthState('connected')
     } catch {
       setAuthState('idle')
     }
@@ -416,18 +421,23 @@ function StepCreateRepo({
               <img src={userData.avatarUrl} className="w-8 h-8 rounded-full border border-border" alt="Avatar" />
               <div className="text-sm font-medium text-default">Conectado como @{userData.login}</div>
             </div>
+          ) : githubLogin.deviceCode ? (
+            <GitHubDeviceCode code={githubLogin.deviceCode} onCancel={githubLogin.cancel} />
           ) : (
-            <Button variant="secondary" className="w-full" onClick={handleLogin} disabled={authState === 'logging-in'}>
-              {authState === 'logging-in' ? (
-                <>
-                  <svg className="w-4 h-4 animate-spin mr-2" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                  </svg>
-                  Esperando...
-                </>
-              ) : 'Conectar con GitHub'}
-            </Button>
+            <>
+              <Button variant="secondary" className="w-full" onClick={handleLogin} disabled={authState === 'logging-in'}>
+                {authState === 'logging-in' ? (
+                  <>
+                    <svg className="w-4 h-4 animate-spin mr-2" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Esperando...
+                  </>
+                ) : 'Conectar con GitHub'}
+              </Button>
+              {githubLogin.error && <p className="mt-2 text-xs text-red-400">{githubLogin.error}</p>}
+            </>
           )}
         </div>
 
@@ -574,7 +584,6 @@ function StepInstance({
 
 const SUPPORTED_LAUNCHERS = [
   { id: 'official', name: 'Launcher Oficial de Minecraft' },
-  { id: 'sklauncher', name: 'SKLauncher' },
 ]
 
 function StepLauncher({

@@ -4,7 +4,9 @@ import type { LaunchSettings, ManifestVersion, ModLoaderVersion, ModSearchResult
 
 export const IPC = {
   GITHUB: {
-    LOGIN: 'github:login',
+    LOGIN_START: 'github:login-start',
+    LOGIN_WAIT: 'github:login-wait',
+    LOGIN_CANCEL: 'github:login-cancel',
     VALIDATE_PAT: 'github:validate-pat',
     GET_USER: 'github:get-user',
     LIST_RELEASES: 'github:list-releases',
@@ -54,7 +56,6 @@ export const IPC = {
   ACCOUNT: {
     OVERVIEW: 'account:overview',
     LOGIN_MICROSOFT: 'account:login-microsoft',
-    ADD_OFFLINE: 'account:add-offline',
     SET_ACTIVE: 'account:set-active',
     REMOVE: 'account:remove',
   },
@@ -240,7 +241,7 @@ export interface ListLoaderVersionsIpcParams {
 
 export interface AccountSummary {
   id: string
-  type: 'microsoft' | 'offline'
+  type: 'microsoft'
   username: string
   uuid: string
   ownsGame: boolean
@@ -249,7 +250,6 @@ export interface AccountSummary {
 export interface AccountsOverviewIpc {
   accounts: AccountSummary[]
   activeAccountId: string | null
-  offlineUnlocked: boolean
 }
 
 export type AccountActionResult =
@@ -270,6 +270,7 @@ export type LaunchGameErrorCode =
   | 'pack-not-installed'
   | 'loader-unsupported'
   | 'account-required'
+  | 'account-not-verified'
   | 'account-error'
   | 'already-running'
   | 'java-unavailable'
@@ -296,11 +297,23 @@ export interface GameExitEvent {
   lastLines: string[]
 }
 
+export interface GitHubDeviceCode {
+  /** Código que el usuario escribe en GitHub */
+  userCode: string
+  verificationUri: string
+  /** ms desde epoch */
+  expiresAt: number
+}
+
 // ─── Tipo del API expuesto al renderer ────────────────────────────────────────
 
 export interface ElectronApi {
   github: {
-    login: () => Promise<string>
+    /** Pide un código de GitHub, lo copia y abre github.com/login/device */
+    loginStart: () => Promise<GitHubDeviceCode>
+    /** Espera a que el usuario autorice y devuelve el token */
+    loginWait: () => Promise<string>
+    loginCancel: () => Promise<void>
     validatePat: (pat: string) => Promise<ValidatePatResult>
     getUser: (pat: string) => Promise<GetUserResult>
     listReleases: (params: { owner: string; repo: string }) => Promise<unknown[]>
@@ -363,7 +376,6 @@ export interface ElectronApi {
   account: {
     overview: () => Promise<AccountsOverviewIpc>
     loginMicrosoft: () => Promise<AccountActionResult>
-    addOffline: (username: string) => Promise<AccountActionResult>
     setActive: (accountId: string) => Promise<AccountActionResult>
     remove: (accountId: string) => Promise<AccountActionResult>
   }

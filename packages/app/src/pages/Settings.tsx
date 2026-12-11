@@ -3,6 +3,9 @@ import { useModpackStore } from '../features/modpack/store'
 import Button from '../shared/components/Button'
 import GameSettingsSection from '../features/game/components/GameSettingsSection'
 import AccountsSection from '../features/account/components/AccountsSection'
+import ThirdPartyNotice from '../shared/components/ThirdPartyNotice'
+import GitHubDeviceCode from '../shared/components/GitHubDeviceCode'
+import { useGitHubDeviceLogin } from '../shared/hooks/useGitHubDeviceLogin'
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
@@ -38,6 +41,7 @@ export default function Settings() {
   const [showCfKey, setShowCfKey] = useState(false)
   
   const [authState, setAuthState] = useState<AuthState>(storedPat ? 'connected' : 'idle')
+  const githubLogin = useGitHubDeviceLogin()
   const [userData, setUserData] = useState<{ login: string; avatarUrl: string } | null>(null)
 
   useEffect(() => {
@@ -48,16 +52,16 @@ export default function Settings() {
 
   const handleLogin = async () => {
     setAuthState('logging-in')
+    const token = await githubLogin.login()
+    if (!token) {
+      setAuthState('idle')
+      return
+    }
     try {
-      const token = await window.api.github.login()
-      if (token) {
-        setGithubPat(token)
-        const user = await window.api.github.getUser(token)
-        setUserData(user)
-        setAuthState('connected')
-      } else {
-        setAuthState('error')
-      }
+      setGithubPat(token)
+      const user = await window.api.github.getUser(token)
+      setUserData(user)
+      setAuthState('connected')
     } catch (error) {
       console.error('Error durante el login:', error)
       setAuthState('error')
@@ -136,16 +140,23 @@ export default function Settings() {
                 </div>
                 <Button variant="ghost" size="sm" onClick={handleDisconnect} className="text-xs">Desconectar</Button>
               </div>
+            ) : githubLogin.deviceCode ? (
+              <GitHubDeviceCode code={githubLogin.deviceCode} onCancel={githubLogin.cancel} />
             ) : (
-              <Button 
-                variant="primary" 
-                size="md" 
-                className="w-full" 
-                onClick={handleLogin}
-                disabled={authState === 'logging-in'}
-              >
-                {authState === 'logging-in' ? 'Abriendo navegador...' : 'Conectar con GitHub'}
-              </Button>
+              <>
+                <Button
+                  variant="primary"
+                  size="md"
+                  className="w-full"
+                  onClick={handleLogin}
+                  disabled={authState === 'logging-in'}
+                >
+                  {authState === 'logging-in' ? 'Pidiendo código a GitHub...' : 'Conectar con GitHub'}
+                </Button>
+                {(githubLogin.error || authState === 'error') && (
+                  <p className="text-xs text-red-400">{githubLogin.error ?? 'No se pudo leer tu perfil de GitHub.'}</p>
+                )}
+              </>
             )}
           </div>
 
@@ -217,6 +228,7 @@ export default function Settings() {
             </Button>
           </div>
         </div>
+        <ThirdPartyNotice className="mt-4" />
       </div>
     </div>
   )

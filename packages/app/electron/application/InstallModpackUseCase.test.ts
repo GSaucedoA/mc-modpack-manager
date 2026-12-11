@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { join } from 'path'
-import { InstallModpackUseCase } from './InstallModpackUseCase'
+import { InstallModpackUseCase, ModIntegrityError, UnsafeModFilenameError, isSafeModFilename } from './InstallModpackUseCase'
 import { ManualDownloadRequiredError } from './ModUrlResolver'
 import type { ModUrlResolverPort, DownloaderPort } from './InstallModpackUseCase'
 import type { ManifestVersion } from '@mc-modpack-manager/shared'
@@ -39,6 +39,7 @@ function buildDeps() {
     ensureDir: vi.fn().mockResolvedValue(undefined),
     listFiles: vi.fn().mockResolvedValue([]),
     remove: vi.fn().mockResolvedValue(undefined),
+    move: vi.fn().mockResolvedValue(undefined),
     exists: vi.fn().mockReturnValue(false),
     copyDir: vi.fn().mockResolvedValue(undefined),
   } as unknown as FileSystemAdapter
@@ -49,7 +50,8 @@ function buildDeps() {
 
   const downloader: DownloaderPort = {
     download: vi.fn().mockResolvedValue(undefined),
-    fileMatchesSha256: vi.fn().mockResolvedValue(false),
+    // Lo ya instalado no coincide; lo recién descargado (.part) sí
+    fileMatchesSha256: vi.fn().mockImplementation(async (path: string) => path.endsWith('.part')),
   }
 
   return { fs, resolver, downloader }
@@ -163,5 +165,46 @@ describe('InstallModpackUseCase', () => {
     expect(events).toContain('backup')
     expect(events).toContain('downloading')
     expect(events).toContain('done')
+  })
+
+  it('descarga a un .part, verifica el hash y luego lo mueve a mods/', async () => {
+    const manifest = makeManifest([makeMod('sodium.jar')])
+    const useCase = new InstallModpackUseCase(deps.fs, deps.resolver, deps.downloader)
+
+    await useCase.execute({ manifest, instancePath: INSTANCE })
+
+    const part = join(MODS_DIR, 'sodium.jar.part')
+    expect(deps.downloader.download).toHaveBeenCalledWith('https://cdn.example.com/mod.jar', part)
+    expect(deps.downloader.fileMatchesSha256).toHaveBeenCalledWith(part, makeMod('x').sha256)
+    expect(deps.fs.move).toHaveBeenCalledWith(part, join(MODS_DIR, 'sodium.jar'))
+  })
+
+  it('descarta el archivo si el hash descargado no coincide', async () => {
+    vi.mocked(deps.downloader.fileMatchesSha256).mockResolvedValue(false)
+    const manifest = makeManifest([makeMod('sodium.jar')])
+    const useCase = new InstallModpackUseCase(deps.fs, deps.resolver, deps.downloader)
+
+    await expect(useCase.execute({ manifest, instancePath: INSTANCE })).rejects.toBeInstanceOf(ModIntegrityError)
+    expect(deps.fs.remove).toHaveBeenCalledWith(join(MODS_DIR, 'sodium.jar.part'))
+    expect(deps.fs.move).not.toHaveBeenCalled()
+  })
+
+  it('rechaza nombres de archivo que salen de la carpeta mods/ sin tocar el disco', async () => {
+    const manifest = makeManifest([makeMod('../../evil.jar')])
+    const useCase = new InstallModpackUseCase(deps.fs, deps.resolver, deps.downloader)
+
+    await expect(useCase.execute({ manifest, instancePath: INSTANCE })).rejects.toBeInstanceOf(UnsafeModFilenameError)
+    expect(deps.fs.copyDir).not.toHaveBeenCalled()
+    expect(deps.downloader.download).not.toHaveBeenCalled()
+  })
+
+  it('solo acepta nombres .jar simples', () => {
+    expect(isSafeModFilename('sodium-0.6.jar')).toBe(true)
+    expect(isSafeModFilename('../x.jar')).toBe(false)
+    expect(isSafeModFilename('sub/x.jar')).toBe(false)
+    expect(isSafeModFilename('sub\\x.jar')).toBe(false)
+    expect(isSafeModFilename('C:x.jar')).toBe(false)
+    expect(isSafeModFilename('.hidden.jar')).toBe(false)
+    expect(isSafeModFilename('mod.exe')).toBe(false)
   })
 })

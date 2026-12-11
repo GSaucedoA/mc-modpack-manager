@@ -50,7 +50,7 @@ describe('OfficialLauncherIntegration', () => {
 
   describe('detect()', () => {
     it('retorna la ruta si el directorio .minecraft existe', async () => {
-      mockExistsSync.mockImplementation(p => String(p).includes('.minecraft') || String(p).includes('SKlauncher'))
+      mockExistsSync.mockImplementation(p => String(p).includes('.minecraft'))
       const result = await launcher.detect()
       expect(result).not.toBeNull()
       expect(result).toContain('.minecraft')

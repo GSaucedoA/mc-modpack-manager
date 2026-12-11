@@ -1,5 +1,4 @@
 import type { Account, AccountSession } from '@mc-modpack-manager/shared'
-import { offlineUuid } from '../infrastructure/accounts/OfflineAccountProvider'
 
 // ─── Puertos ──────────────────────────────────────────────────────────────────
 
@@ -14,8 +13,6 @@ export interface StoredAccount {
 export interface AccountVaultData {
   accounts: StoredAccount[]
   activeAccountId: string | null
-  /** Se vuelve true tras el primer login de Microsoft con el juego comprado */
-  offlineUnlocked: boolean
 }
 
 export interface AccountVaultPort {
@@ -38,7 +35,7 @@ export interface MinecraftAuthPort {
 
 // ─── Errores ──────────────────────────────────────────────────────────────────
 
-export type AccountErrorCode = 'offline-locked' | 'invalid-username' | 'unknown-account'
+export type AccountErrorCode = 'unknown-account' | 'not-verified'
 
 export class AccountError extends Error {
   constructor(
@@ -53,11 +50,8 @@ export class AccountError extends Error {
 export interface AccountsOverview {
   accounts: Account[]
   activeAccountId: string | null
-  offlineUnlocked: boolean
 }
 
-/** Nombres de jugador válidos en Minecraft */
-const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,16}$/
 /** Se renueva antes de que caduque para no cortar el lanzamiento */
 const TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000
 
@@ -68,8 +62,6 @@ export class ManageAccountsUseCase {
     private readonly vault: AccountVaultPort,
     private readonly microsoft: MicrosoftAuthPort,
     private readonly minecraft: MinecraftAuthPort,
-    /** Solo en desarrollo: permite cuentas offline sin haber comprobado la compra */
-    private readonly allowOfflineWithoutOwnership = false,
   ) {}
 
   async overview(): Promise<AccountsOverview> {
@@ -77,7 +69,6 @@ export class ManageAccountsUseCase {
     return {
       accounts: data.accounts.map(s => s.account),
       activeAccountId: data.activeAccountId,
-      offlineUnlocked: data.offlineUnlocked || this.allowOfflineWithoutOwnership,
     }
   }
 
@@ -100,22 +91,6 @@ export class ManageAccountsUseCase {
       minecraftExpiresAt: minecraft.expiresAt,
     })
     data.activeAccountId = account.id
-    data.offlineUnlocked = true
-    await this.vault.write(data)
-    return account
-  }
-
-  async addOffline(username: string): Promise<Account> {
-    const data = await this.vault.read()
-    this.assertOfflineAllowed(data)
-    if (!USERNAME_PATTERN.test(username)) {
-      throw new AccountError('invalid-username', 'El nombre debe tener de 3 a 16 caracteres: letras, números o guion bajo.')
-    }
-
-    const uuid = offlineUuid(username)
-    const account: Account = { id: `offline-${uuid}`, type: 'offline', username, uuid, ownsGame: false }
-    upsert(data, { account })
-    data.activeAccountId = account.id
     await this.vault.write(data)
     return account
   }
@@ -134,14 +109,16 @@ export class ManageAccountsUseCase {
     await this.vault.write(data)
   }
 
-  /** Sesión lista para lanzar el juego; renueva los tokens de Microsoft si hace falta. */
+  /**
+   * Sesión lista para lanzar el juego; renueva los tokens de Microsoft si hace falta.
+   * Cada renovación vuelve a pasar por Minecraft Services, que confirma otra vez que la cuenta tiene el juego.
+   */
   async getSession(accountId: string): Promise<AccountSession> {
     const data = await this.vault.read()
     const stored = findStored(data, accountId)
 
-    if (stored.account.type === 'offline') {
-      this.assertOfflineAllowed(data)
-      return { account: stored.account, accessToken: '0', expiresAt: Number.MAX_SAFE_INTEGER }
+    if (stored.account.type !== 'microsoft' || !stored.account.ownsGame) {
+      throw new AccountError('not-verified', 'Esta cuenta no tiene la compra de Minecraft verificada. Inicia sesión con Microsoft.')
     }
 
     if (stored.minecraftAccessToken && (stored.minecraftExpiresAt ?? 0) - TOKEN_REFRESH_MARGIN_MS > Date.now()) {
@@ -158,7 +135,7 @@ export class ManageAccountsUseCase {
     const minecraft = await this.minecraft.login(tokens.accessToken)
 
     const refreshed: StoredAccount = {
-      account: { ...stored.account, username: minecraft.profile.name },
+      account: { ...stored.account, username: minecraft.profile.name, ownsGame: true },
       microsoftRefreshToken: tokens.refreshToken,
       minecraftAccessToken: minecraft.accessToken,
       minecraftExpiresAt: minecraft.expiresAt,
@@ -166,14 +143,6 @@ export class ManageAccountsUseCase {
     upsert(data, refreshed)
     await this.vault.write(data)
     return { account: refreshed.account, accessToken: minecraft.accessToken, expiresAt: minecraft.expiresAt }
-  }
-
-  private assertOfflineAllowed(data: AccountVaultData): void {
-    if (data.offlineUnlocked || this.allowOfflineWithoutOwnership) return
-    throw new AccountError(
-      'offline-locked',
-      'El modo sin conexión se activa después de iniciar sesión una vez con una cuenta de Microsoft que tenga Minecraft.',
-    )
   }
 }
 

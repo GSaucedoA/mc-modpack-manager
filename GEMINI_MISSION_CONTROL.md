@@ -1,3 +1,5 @@
+> **Documento histórico (abril de 2026), desactualizado.** Describe una etapa anterior en la que la app no lanzaba el juego ni manejaba cuentas. La descripción vigente de la app, su inicio de sesión con Microsoft y sus funciones está en el [README](README.md).
+
 # GEMINI MISSION CONTROL
 ### Documento de transición — MCModPackManager
 *Generado por Lead Software Architect tras 6 fases de desarrollo activo*

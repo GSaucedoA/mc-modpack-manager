@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
-import { mkdtemp, readFile, rm } from 'fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'fs/promises'
 import { existsSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -15,7 +15,6 @@ const fakeCipher = (available = true): CipherPort => ({
 const sample = {
   accounts: [{ account: { id: 'a', type: 'microsoft' as const, username: 'Steve', uuid: 'u', ownsGame: true }, microsoftRefreshToken: 'secret-refresh' }],
   activeAccountId: 'a',
-  offlineUnlocked: true,
 }
 
 describe('AccountVault', () => {
@@ -45,6 +44,21 @@ describe('AccountVault', () => {
   it('should start empty when the file cannot be decrypted', async () => {
     const vault = new AccountVault(join(dir, 'missing.dat'), fakeCipher())
 
-    expect(await vault.read()).toEqual({ accounts: [], activeAccountId: null, offlineUnlocked: false })
+    expect(await vault.read()).toEqual({ accounts: [], activeAccountId: null })
+  })
+
+  it('should drop offline profiles saved by older versions', async () => {
+    const file = join(dir, 'accounts.dat')
+    const legacy = {
+      accounts: [
+        { account: { id: 'offline-1', type: 'offline', username: 'Alex', uuid: 'x', ownsGame: false } },
+        sample.accounts[0],
+      ],
+      activeAccountId: 'offline-1',
+      offlineUnlocked: true,
+    }
+    await writeFile(file, fakeCipher().encrypt(JSON.stringify(legacy)))
+
+    expect(await new AccountVault(file, fakeCipher()).read()).toEqual({ accounts: sample.accounts, activeAccountId: 'a' })
   })
 })
