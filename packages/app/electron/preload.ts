@@ -56,6 +56,8 @@ const api: ElectronApi = {
       ipcRenderer.invoke(IPC.MODPACK.APPLY_MIGRATIONS, params),
     scanLocalInstance: (instancePath: string) =>
       ipcRenderer.invoke(IPC.MODPACK.SCAN_LOCAL, instancePath),
+    findRepos: (githubPat: string) =>
+      ipcRenderer.invoke(IPC.MODPACK.FIND_REPOS, githubPat),
   },
   modSource: {
     search: (params: ModSourceSearchParams) =>

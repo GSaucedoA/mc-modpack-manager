@@ -1,6 +1,10 @@
 import { Octokit } from '@octokit/rest'
 import axios from 'axios'
 import type { ManifestVersion } from '@mc-modpack-manager/shared'
+import type { WritableRepo } from '../application/FindModpackReposUseCase'
+
+/** Marca los repos que crea la app, para reconocerlos aunque aún no tengan versiones */
+const MODPACK_REPO_DESCRIPTION = 'MCModPackManager — releases del modpack'
 
 export interface GitHubRelease {
   tagName: string
@@ -118,6 +122,23 @@ export class GitHubAdapter {
     }
   }
 
+  async listWritableRepos(): Promise<WritableRepo[]> {
+    const client = this.makeClient()
+    const repos = await client.paginate(client.repos.listForAuthenticatedUser, {
+      affiliation: 'owner,collaborator',
+      per_page: 100,
+    })
+    return repos
+      .filter(r => !r.archived && r.permissions?.push)
+      .map(r => ({
+        owner: r.owner.login,
+        repo: r.name,
+        htmlUrl: r.html_url,
+        private: r.private,
+        createdByApp: r.description === MODPACK_REPO_DESCRIPTION,
+      }))
+  }
+
   async createRepo(name: string): Promise<RepoInfo> {
     if (!this.pat) throw new GitHubAdapterError('Se requiere autenticación para crear un repo')
 
@@ -125,7 +146,7 @@ export class GitHubAdapter {
     const { data } = await client.repos.createForAuthenticatedUser({
       name,
       private: true,
-      description: 'MCModPackManager — releases del modpack',
+      description: MODPACK_REPO_DESCRIPTION,
       auto_init: true,
     })
 

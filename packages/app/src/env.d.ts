@@ -64,6 +64,11 @@ declare global {
           skipped: string[]
           failed: Array<{ id: string; error: string }>
         }>
+        scanLocalInstance: (instancePath: string) => Promise<ManifestVersion>
+        /** Packs que el usuario ya administra en GitHub; latestVersion null = sin versiones publicadas */
+        findRepos: (githubPat: string) => Promise<Array<{
+          owner: string; repo: string; htmlUrl: string; private: boolean; latestVersion: string | null
+        }>>
       }
       modSource: {
         search: (params: {

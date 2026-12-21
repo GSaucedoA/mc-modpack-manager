@@ -8,6 +8,8 @@ import type { Modpack } from '@mc-modpack-manager/shared'
 import ThirdPartyNotice from '../shared/components/ThirdPartyNotice'
 import GitHubDeviceCode from '../shared/components/GitHubDeviceCode'
 import { useGitHubDeviceLogin } from '../shared/hooks/useGitHubDeviceLogin'
+import FoundModpacksList from '../features/modpack/components/FoundModpacksList'
+import { useFoundModpacks, type FoundModpack } from '../features/modpack/hooks/useFoundModpacks'
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -18,6 +20,8 @@ interface OnboardingState {
   mode: Mode
   repoUrl: string
   repoName: string
+  /** Pack que el creador ya tiene en GitHub y eligió abrir en lugar de crear uno */
+  existingRepo: { owner: string; repo: string } | null
   instancePath: string
   instanceType: InstanceType
   selectedLauncher: string | null
@@ -369,10 +373,13 @@ function StepCreateRepo({
   repoName,
   onRepoNameChange,
   onNext,
+  onOpenExisting,
 }: {
   repoName: string
   onRepoNameChange: (v: string) => void
   onNext: () => void
+  /** Si se pasa, al conectar GitHub se listan los packs que el usuario ya tiene */
+  onOpenExisting?: (pack: FoundModpack) => void
 }) {
   const { t } = useI18n()
   const githubPat = useModpackStore(s => s.githubPat)
@@ -405,7 +412,10 @@ function StepCreateRepo({
     }
   }
 
-  const isValid = authState === 'connected' && repoName.length > 0
+  const found = useFoundModpacks(authState === 'connected' ? githubPat : null, Boolean(onOpenExisting))
+  const hasFoundPacks = found.state === 'done' && found.packs.length > 0
+  const nameTaken = found.state === 'done' && found.packs.some(p => p.repo.toLowerCase() === repoName)
+  const isValid = authState === 'connected' && repoName.length > 0 && !nameTaken
 
   return (
     <div className="space-y-6">
@@ -441,8 +451,12 @@ function StepCreateRepo({
           )}
         </div>
 
+        {onOpenExisting && <FoundModpacksList result={found} onOpen={onOpenExisting} />}
+
         <div className="space-y-2">
-          <label className="text-sm font-medium text-default">{t('onboarding.createRepoName')}</label>
+          <label className="text-sm font-medium text-default">
+            {hasFoundPacks ? 'O crea uno nuevo' : t('onboarding.createRepoName')}
+          </label>
           <input
             type="text"
             value={repoName}
@@ -450,6 +464,9 @@ function StepCreateRepo({
             placeholder={t('onboarding.createRepoNamePlaceholder')}
             className="w-full px-3 py-2.5 rounded-lg bg-surface border border-border text-default placeholder:text-muted/50 text-sm focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all"
           />
+          {nameTaken && (
+            <p className="text-xs text-muted">Ya tienes un modpack con ese nombre. Usa el botón "Usar este" de la lista para abrirlo.</p>
+          )}
         </div>
       </div>
       <Button variant="primary" size="lg" onClick={onNext} disabled={!isValid} className="w-full">
@@ -718,6 +735,7 @@ export default function Onboarding() {
     mode: null,
     repoUrl: '',
     repoName: '',
+    existingRepo: null,
     instancePath: '',
     instanceType: 'isolated',
     selectedLauncher: null,
@@ -739,7 +757,11 @@ export default function Onboarding() {
       let finalRepo = state.repoName || 'mi-modpack'
 
       // 1. Crear o Conectar repositorio real en GitHub
-      if (state.mode === 'create' || state.mode === 'import') {
+      if (state.mode === 'create' && state.existingRepo) {
+        const res = await window.api.modpack.connectRepo({ owner: state.existingRepo.owner, repoName: state.existingRepo.repo })
+        finalOwner = res.owner
+        finalRepo = res.repo
+      } else if (state.mode === 'create' || state.mode === 'import') {
         const res = await window.api.modpack.createRepo({ repoName: state.repoName })
         finalOwner = res.owner
         finalRepo = res.repo
@@ -809,8 +831,12 @@ export default function Onboarding() {
         ) : (
           <StepCreateRepo
             repoName={state.repoName}
-            onRepoNameChange={v => update({ repoName: v })}
+            onRepoNameChange={v => update({ repoName: v, existingRepo: null })}
             onNext={goNext}
+            onOpenExisting={pack => {
+              update({ repoName: pack.repo, existingRepo: { owner: pack.owner, repo: pack.repo } })
+              goNext()
+            }}
           />
         )
       case 3:
