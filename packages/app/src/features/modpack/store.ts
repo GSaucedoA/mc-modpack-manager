@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Modpack, ManifestVersion } from '@mc-modpack-manager/shared'
 
-type UpdateStatus =
+export type UpdateStatus =
   | { state: 'idle' }
   | { state: 'checking' }
   | { state: 'up-to-date'; latestVersion: string }

@@ -31,6 +31,7 @@ function makeMockPort(tagName: string, manifest: ManifestVersion): GitHubRelease
   return {
     getLatestRelease: vi.fn().mockResolvedValue(makeRelease(tagName)),
     downloadManifest: vi.fn().mockResolvedValue(manifest),
+    repoExists: vi.fn().mockResolvedValue(true),
   }
 }
 
@@ -121,5 +122,41 @@ describe('CheckModpackUpdateUseCase', () => {
       appVersion: '0.1.0',
     })
     expect(port.downloadManifest).toHaveBeenCalledOnce()
+  })
+
+  describe('cuando GitHub falla', () => {
+    const params = { owner: 'test', repo: 'test', currentPackVersion: '1.0.0', appVersion: '0.1.0' }
+    const failWith = (error: unknown, repoExists = false) => {
+      const port = makeMockPort('v1.0.0', makeManifest('1.0.0'))
+      vi.mocked(port.getLatestRelease).mockRejectedValue(error)
+      vi.mocked(port.repoExists).mockResolvedValue(repoExists)
+      return new CheckModpackUpdateUseCase(port).execute(params)
+    }
+    const httpError = (status: number) => Object.assign(new Error('HTTP'), { status, request: {}, response: { status } })
+
+    it('un repo visible sin releases cuenta como al día', async () => {
+      expect(await failWith(httpError(404), true)).toEqual({ updateAvailable: false, latestVersion: '1.0.0' })
+    })
+
+    it('un repo privado sin permiso no se muestra como al día', async () => {
+      expect(await failWith(httpError(404))).toMatchObject({ problem: 'no-access' })
+    })
+
+    it('un token revocado se informa como falta de acceso', async () => {
+      expect(await failWith(httpError(401))).toMatchObject({ problem: 'no-access' })
+    })
+
+    it('sin respuesta del servidor es falta de conexión', async () => {
+      // Octokit pone status 500 a los fallos de red, pero sin response
+      const error = Object.assign(new Error('fetch failed'), { status: 500, request: {} })
+      expect(await failWith(error)).toMatchObject({ problem: 'offline' })
+    })
+
+    it('un release sin manifest se informa con su mensaje', async () => {
+      expect(await failWith(new Error('No se encontró manifest.json'))).toMatchObject({
+        problem: 'unknown',
+        message: 'No se encontró manifest.json',
+      })
+    })
   })
 })

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useModpackStore } from '../features/modpack/store'
+import { useModpackStore, type UpdateStatus } from '../features/modpack/store'
 import { useModpackUpdate } from '../features/modpack/hooks/useModpackUpdate'
 import { useLauncher } from '../features/launcher/hooks/useLauncher'
 import { useAppUpdateStore } from '../features/app-update/store'
@@ -17,9 +17,19 @@ import ModpackSettings from './ModpackSettings'
 
 type TabId = 'mods' | 'publish' | 'server' | 'settings'
 
+const UPDATE_LABELS: Record<UpdateStatus['state'], string> = {
+  idle: 'Comprobando…',
+  checking: 'Comprobando…',
+  'up-to-date': 'Al día',
+  'update-available': 'Actualización disponible',
+  'app-update-required': 'Actualiza la app',
+  offline: 'Sin conexión',
+  error: 'Sin comprobar',
+}
+
 export default function Home() {
   const { currentModpack, githubPat } = useModpackStore()
-  const { updateStatus } = useModpackUpdate()
+  const { updateStatus, checkForUpdate } = useModpackUpdate()
   const { launching: externalLaunching, launch: launchExternal } = useLauncher()
   const game = useGame(currentModpack?.instancePath)
   const javaMode = useGameStore(s => s.settings.javaMode)
@@ -85,7 +95,7 @@ export default function Home() {
               <div className="flex items-center gap-3">
                 <h1 className="text-2xl font-black text-default tracking-tight">{currentModpack.name}</h1>
                 <span className="px-2 py-0.5 rounded-full bg-accent/10 border border-accent/20 text-[10px] font-bold text-accent uppercase">
-                  {updateStatus.state === 'up-to-date' ? 'Al día' : 'Actualización disponible'}
+                  {UPDATE_LABELS[updateStatus.state]}
                 </span>
               </div>
               <div className="flex items-center gap-4 mt-1">
@@ -149,6 +159,7 @@ export default function Home() {
         </div>
       </div>
 
+      <UpdateCheckBanner status={updateStatus} onRetry={checkForUpdate} />
       <GameStatusBanner status={game.status} onDismiss={game.dismiss} />
       <PackInstallBanner
         installState={packInstall.installState}
@@ -220,6 +231,23 @@ function GameStatusBanner({ status, onDismiss }: { status: GameStatus; onDismiss
           )}
         </div>
         <Button variant="ghost" size="sm" onClick={onDismiss}>Cerrar</Button>
+      </div>
+    </div>
+  )
+}
+
+function UpdateCheckBanner({ status, onRetry }: { status: UpdateStatus; onRetry: () => void }) {
+  if (status.state !== 'error' && status.state !== 'offline') return null
+  return (
+    <div role="alert" className="px-8 py-3 bg-warning/10 border-b border-warning/20 shrink-0">
+      <div className="max-w-6xl mx-auto flex items-start justify-between gap-6">
+        <div>
+          <div className="text-sm font-bold text-default">No se pudo comprobar si el pack está al día</div>
+          <div className="text-xs text-muted mt-0.5">
+            {status.state === 'offline' ? 'No hay conexión con GitHub.' : status.message}
+          </div>
+        </div>
+        <Button variant="secondary" size="sm" onClick={onRetry}>Reintentar</Button>
       </div>
     </div>
   )

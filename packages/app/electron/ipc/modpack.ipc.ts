@@ -24,7 +24,8 @@ export function registerModpackIpcHandlers(
 
   ipcMain.handle(
     IPC.MODPACK.CHECK_UPDATE,
-    async (_, params: CheckUpdateParams): Promise<CheckUpdateResult> => {
+    async (_, { githubPat, ...params }: CheckUpdateParams): Promise<CheckUpdateResult> => {
+      if (githubPat) github.authenticate(githubPat)
       return checkUpdate.execute(params)
     },
   )

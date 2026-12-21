@@ -31,10 +31,12 @@ declare global {
           repo: string
           currentPackVersion: string
           appVersion: string
+          githubPat?: string
         }) => Promise<
           | { updateAvailable: false; latestVersion: string }
           | { updateAvailable: true; latestVersion: string; manifest: ManifestVersion }
           | { updateAvailable: false; latestVersion: string; appUpdateRequired: true; minimumAppVersion: string }
+          | { updateAvailable: false; latestVersion: string; problem: 'no-access' | 'offline' | 'unknown'; message: string }
         >
         createRepo: (params: { repoName: string }) => Promise<{
           owner: string; repo: string; htmlUrl: string; created: boolean

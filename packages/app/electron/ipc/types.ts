@@ -91,12 +91,15 @@ export interface CheckUpdateParams {
   repo: string
   currentPackVersion: string
   appVersion: string
+  /** Al reiniciar la app el proceso main no tiene el token; el renderer lo reenvía */
+  githubPat?: string
 }
 
 export type CheckUpdateResult =
   | { updateAvailable: false; latestVersion: string }
   | { updateAvailable: true; latestVersion: string; manifest: ManifestVersion }
   | { updateAvailable: false; latestVersion: string; appUpdateRequired: true; minimumAppVersion: string }
+  | { updateAvailable: false; latestVersion: string; problem: 'no-access' | 'offline' | 'unknown'; message: string }
 
 export interface CreateRepoParams {
   repoName: string

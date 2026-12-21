@@ -7,6 +7,7 @@ import type { GitHubRelease } from '../infrastructure/GitHubAdapter'
 export interface GitHubReleasePort {
   getLatestRelease(owner: string, repo: string): Promise<GitHubRelease>
   downloadManifest(release: GitHubRelease): Promise<ManifestVersion>
+  repoExists(owner: string, repo: string): Promise<boolean>
 }
 
 export interface CheckModpackUpdateParams {
@@ -17,10 +18,14 @@ export interface CheckModpackUpdateParams {
   appVersion: string
 }
 
+/** Por qué no se pudo saber si el pack está al día */
+export type CheckUpdateProblem = 'no-access' | 'offline' | 'unknown'
+
 export type CheckModpackUpdateResult =
   | { updateAvailable: false; latestVersion: string }
   | { updateAvailable: true; latestVersion: string; manifest: ManifestVersion }
   | { updateAvailable: false; latestVersion: string; appUpdateRequired: true; minimumAppVersion: string }
+  | { updateAvailable: false; latestVersion: string; problem: CheckUpdateProblem; message: string }
 
 export class CheckModpackUpdateUseCase {
   constructor(private readonly github: GitHubReleasePort) {}
@@ -49,9 +54,27 @@ export class CheckModpackUpdateUseCase {
       }
 
       return { updateAvailable: true, latestVersion, manifest }
-    } catch {
-      // Si no hay releases o el repo es nuevo, no hay actualización disponible
-      return { updateAvailable: false, latestVersion: currentPackVersion }
+    } catch (error) {
+      const problem = classifyError(error)
+      // GitHub responde 404 tanto si el repo no tiene releases como si no hay permiso para verlo
+      if (problem === 'not-found' && (await this.github.repoExists(owner, repo))) {
+        return { updateAvailable: false, latestVersion: currentPackVersion }
+      }
+      return {
+        updateAvailable: false,
+        latestVersion: currentPackVersion,
+        problem: problem === 'not-found' ? 'no-access' : problem,
+        message: error instanceof Error ? error.message : String(error),
+      }
     }
   }
+}
+
+function classifyError(error: unknown): CheckUpdateProblem | 'not-found' {
+  if (typeof error !== 'object' || error === null) return 'unknown'
+  const { response, request } = error as { response?: { status?: number }; request?: unknown }
+  if (response?.status === 404) return 'not-found'
+  if (response?.status === 401) return 'no-access'
+  // Octokit y axios adjuntan la petición; sin respuesta, no se llegó al servidor
+  return request && !response ? 'offline' : 'unknown'
 }

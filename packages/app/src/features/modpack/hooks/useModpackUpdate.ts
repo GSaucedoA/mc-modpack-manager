@@ -1,10 +1,15 @@
 import { useCallback, useEffect } from 'react'
 import { useModpackStore } from '../store'
 
+const NO_ACCESS_MESSAGE =
+  'GitHub no deja ver el repositorio de este pack. Si es privado, conecta en Ajustes una cuenta de GitHub que tenga acceso.'
+
 export function useModpackUpdate() {
   const modpack = useModpackStore(s => s.currentModpack)
   const setUpdateStatus = useModpackStore(s => s.setUpdateStatus)
   const updateStatus = useModpackStore(s => s.updateStatus)
+
+  const githubPat = useModpackStore(s => s.githubPat)
 
   const checkForUpdate = useCallback(async () => {
     if (!modpack) return
@@ -18,7 +23,17 @@ export function useModpackUpdate() {
         repo: modpack.repoName,
         currentPackVersion: modpack.currentPackVersion,
         appVersion,
+        ...(githubPat ? { githubPat } : {}),
       })
+
+      if ('problem' in result) {
+        setUpdateStatus(
+          result.problem === 'offline'
+            ? { state: 'offline' }
+            : { state: 'error', message: result.problem === 'no-access' ? NO_ACCESS_MESSAGE : result.message },
+        )
+        return
+      }
 
       if ('appUpdateRequired' in result && result.appUpdateRequired) {
         setUpdateStatus({
@@ -38,23 +53,9 @@ export function useModpackUpdate() {
         setUpdateStatus({ state: 'up-to-date', latestVersion: result.latestVersion })
       }
     } catch (error) {
-      // Si hay un error de red se trata como offline
-      const isNetworkError =
-        error instanceof Error &&
-        (error.message.includes('ENOTFOUND') ||
-          error.message.includes('ECONNREFUSED') ||
-          error.message.includes('Network Error'))
-
-      if (isNetworkError) {
-        setUpdateStatus({ state: 'offline' })
-      } else {
-        setUpdateStatus({
-          state: 'error',
-          message: error instanceof Error ? error.message : 'Error desconocido',
-        })
-      }
+      setUpdateStatus({ state: 'error', message: error instanceof Error ? error.message : 'Error desconocido' })
     }
-  }, [modpack, setUpdateStatus])
+  }, [modpack, githubPat, setUpdateStatus])
 
   // Verificar al montar si hay modpack configurado y el estado es idle
   useEffect(() => {
