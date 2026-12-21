@@ -1,6 +1,7 @@
 {
   "name": "mc-modpack-manager",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "dev": "pnpm --filter app dev",

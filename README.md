@@ -10,7 +10,7 @@ A lightweight, open-source Minecraft: Java Edition launcher built to keep a **pr
 
 **For players**
 
-- Checks the pack version when the app opens **and again right before launching**. Players can't join with an outdated pack.
+- Checks the pack version when the app opens. If there is a new version, the **Play** button becomes **Update** until it is installed. If the check fails, the app says so. A second check right before launching is planned.
 - Updates only the mods that changed, verified by hash, after making a backup of the instance.
 - Downloads mods from **Modrinth** and **CurseForge**. Mods whose authors disallow third-party downloads are never redistributed: the player is sent to the official CurseForge page to download them manually.
 - Installs Minecraft, the mod loader (NeoForge) and the matching Java runtime from Mojang automatically, then launches the game.
@@ -45,11 +45,13 @@ What the app does not do:
 - No redistribution of Minecraft: game files and the Java runtime are downloaded directly from Mojang's servers on the player's computer.
 - No cheats, server attacks or ways around server or account security. Mods come from Modrinth and CurseForge, and mods whose authors disallow third-party downloads are never redistributed.
 
-## GitHub connection (pack creators only)
+## GitHub connection
 
-Players never need a GitHub account. The pack creator connects GitHub to create the pack's repository and publish versions as GitHub Releases.
+Players don't need a GitHub account when the pack's repository is public. If it is private, GitHub only shows it to accounts with access, so those players must connect theirs in Settings. First-run setup can only join public repositories for now.
 
-- Sign-in uses GitHub's device flow: the app shows a short code and opens `github.com/login/device`, where the creator enters it while signed in to GitHub. The app only uses its public OAuth App client ID and contains no client secret.
+The pack creator connects GitHub to create the pack's repository and publish versions as GitHub Releases.
+
+- Sign-in uses GitHub's device flow: the app shows a short code and opens `github.com/login/device`, where the user enters it while signed in to GitHub. The app only uses its public OAuth App client ID and contains no client secret.
 - The app asks for the `repo` scope, because it creates the pack's repository as private and publishes releases there. GitHub OAuth Apps have no narrower scope that covers private repositories.
 - The token is only sent to `api.github.com`.
 
@@ -64,6 +66,10 @@ MCModPackManager is an independent, community-made application. It is not an off
 ## Contact
 
 Questions and reports: open an issue in this repository.
+
+## License
+
+[MIT](LICENSE)
 
 ## Tech stack
 
@@ -88,15 +94,17 @@ API keys go in `packages/app/.env.local` (never committed). The CurseForge key i
 
 **MCModPackManager** es un launcher ligero y de código abierto para Minecraft: Java Edition, pensado para mantener un **modpack privado sincronizado entre un grupo de amigos** que juegan en el mismo servidor.
 
-- Comprueba la versión del pack al abrir la app y otra vez antes de jugar; no deja entrar con una versión vieja.
+- Comprueba la versión del pack al abrir la app. Si hay una nueva, el botón **Jugar** cambia a **Actualizar** hasta instalarla. Si no se pudo comprobar, lo avisa. Está prevista otra comprobación justo antes de jugar.
 - Descarga solo los mods que cambiaron, verificados por hash, con respaldo previo.
 - Instala Minecraft, NeoForge y el Java correcto desde los servidores de Mojang.
 - Panel para el creador del pack: mods, versión del juego, migraciones y publicación de versiones en GitHub Releases.
 
 **Cuentas:** solo se puede jugar iniciando sesión con la cuenta de Microsoft de cada jugador, en la página de Microsoft y en el navegador del sistema (OAuth 2.0 con PKCE, sin secreto de cliente). La app comprueba con Minecraft Services que la cuenta tenga Minecraft: Java Edition al iniciar sesión, cada vez que renueva el token, antes de descargar el juego y antes de cada partida. No hay modo sin conexión, ni nombres de usuario locales, ni atajos de desarrollo. Los tokens se guardan cifrados con el llavero del sistema y solo en el equipo del jugador.
 
-**GitHub (solo el creador del pack):** los jugadores no necesitan cuenta de GitHub. El creador conecta GitHub con el inicio de sesión por código de GitHub (device flow): la app muestra un código, abre `github.com/login/device` y el creador lo escribe ahí con su sesión. La app solo usa el Client ID público de su OAuth App y no lleva ningún secreto de cliente. Pide el permiso `repo` porque crea el repositorio del pack como privado y publica ahí las versiones.
+**GitHub:** los jugadores no necesitan cuenta si el repositorio del pack es público. Si es privado, deben conectar en Ajustes una cuenta con acceso; por ahora, la configuración inicial solo permite unirse a repositorios públicos. El creador conecta GitHub con el inicio de sesión por código de GitHub (device flow): la app muestra un código, abre `github.com/login/device` y el creador lo escribe ahí con su sesión. La app solo usa el Client ID público de su OAuth App y no lleva ningún secreto de cliente. Pide el permiso `repo` porque crea el repositorio del pack como privado y publica ahí las versiones.
 
 **No hace:** servicios de autenticación alternativos, authlib-injector, IDs de aplicación prestados, capas de ningún tipo, redistribución de archivos de Minecraft, ni trampas.
 
 MCModPackManager es una aplicación independiente hecha por la comunidad. No es un producto oficial de Minecraft ni está aprobada por Mojang Studios o Microsoft, ni asociada con ellos.
+
+Licencia: [MIT](LICENSE).
