@@ -7,10 +7,9 @@ import type { ValidatePatResult, GetUserResult, GitHubDeviceCode } from './types
 
 /**
  * Client ID de la OAuth App de GitHub del launcher. Es público: con device flow
- * no hace falta (ni existe) un secreto de cliente.
- * TODO(Astilla): poner aquí el Client ID de tu OAuth App, con "Enable Device Flow" activado.
+ * no hace falta (ni existe) un secreto de cliente. La app tiene "Enable Device Flow" activado.
  */
-const GITHUB_CLIENT_ID = ''
+const GITHUB_CLIENT_ID = 'Ov23liNB0waJUA8vabAs'
 
 /** GITHUB_CLIENT_ID en .env.local solo se respeta en desarrollo, para probar con otra OAuth App propia. */
 function githubClientId(): string {
